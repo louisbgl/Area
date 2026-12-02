@@ -1,0 +1,30 @@
+name: Mirror
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+env:
+  MIRROR_URL: git@github.com:EpitechPGE3-2026/G-YEP-500-MPL-5-1-area-4.git
+
+jobs:
+  mirror:
+    name: Push main to school repo
+    # The workflow is mirrored too: never run it from the school repo.
+    if: github.repository == 'louisbgl/Area'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.MIRROR_SSH_PRIVATE_KEY }}
+
+      # Only main is mirrored: it is the release branch, the school repo must match it exactly.
+      - run: git push --force "$MIRROR_URL" HEAD:refs/heads/main
