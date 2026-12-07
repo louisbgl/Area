@@ -1,0 +1,247 @@
+# HTTP API
+
+The contract between the server and the two clients.
+
+**Source of truth:** the OpenAPI spec generated from the code in [`server/`](../server/). Pydantic models give both validation and schema ([ADR 0001](adr/0001-backend-fastapi.md)). This file explains the decisions behind it. The exact fields are in the spec.
+
+- Browsable doc: `GET /docs` (Swagger UI)
+- Raw spec: `GET /openapi.json`
+- Generate the TS client for web and mobile from `/openapi.json`. Never write request types by hand.
+
+## Status
+
+Every route exists, but each one returns `501 not_implemented` for now. Payloads, status codes and errors are fixed, so clients can be built against the spec today.
+
+## Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Format | JSON, `snake_case` fields. Dates are ISO 8601 UTC. Ids are UUIDs. |
+| Auth | `Authorization: Bearer <access_token>`. Routes without a lock in Swagger are public. |
+| Errors | Always `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)). See [Errors](#errors). |
+| Lists | Small lists (workflows, connections) come whole. Run history is paginated with a cursor. |
+| Versioning | No URL prefix for now. `about.json` has its own `version` field. |
+
+## Authentication
+
+### Tokens
+
+We use **opaque tokens**: random strings, stored hashed in Postgres. We don't use JWTs.
+
+- `access_token` is short-lived (`expires_in` seconds). It goes in every request.
+- `refresh_token` is long-lived. `POST /auth/refresh` trades it for a new pair. The old refresh token is revoked (rotation).
+- `POST /auth/logout` revokes the session at once.
+
+**Why:** revoking a token is one `DELETE`. Logout, admin disable and account deletion work instantly. The cost is one DB lookup per request, which is fine at our scale. JWTs would avoid that lookup, but revocation would be delayed and there are more pitfalls to defend.
+
+Web and mobile use the same mechanism. Mobile keeps both tokens in secure storage.
+
+### Local account
+
+1. `POST /auth/register` with `{email, password}`. Returns `201` and sends a confirmation email. `409 email_taken` if the email is already used.
+2. `POST /auth/confirm` with the token from the email.
+3. `POST /auth/login`. Returns `403 account_not_confirmed` until step 2 is done.
+
+We use the email as the username. It is needed for confirmation anyway.
+
+### OIDC login and service connection (same pattern)
+
+The provider always redirects to **the server**, never to a client. The server exchanges the code and keeps the secrets, then sends the browser back to the client.
+
+```mermaid
+sequenceDiagram
+    participant C as Client (web / mobile)
+    participant S as Server
+    participant P as Provider
+    C->>S: POST .../start {redirect_uri}
+    S-->>C: {authorize_url}
+    C->>P: open authorize_url in browser
+    P->>S: GET .../callback?code&state
+    S->>P: exchange code (server side)
+    S-->>C: 302 redirect_uri?...
+```
+
+| | OIDC login | Connect a service (OAuth2) |
+| --- | --- | --- |
+| Start | `POST /auth/oidc/{provider}/start` (public) | `POST /connections/{service}/start` (needs a token) |
+| Callback | `GET /auth/oidc/{provider}/callback` | `GET /connections/{service}/callback` |
+| Back on the client | `redirect_uri?code=<one-time code>` | `redirect_uri?status=connected` or `?status=error&error=<code>` |
+| Then | `POST /auth/oidc/exchange {code}` returns tokens | Refresh `GET /connections` |
+
+Why `start` is a `POST` that returns a URL, instead of a link to open: a browser redirect can't carry the `Authorization` header. The server binds `state` to the logged-in user during `start`, then the client opens the URL.
+
+Why a one-time code and not tokens in the redirect: URLs end up in browser history and logs. The code is single-use and short-lived.
+
+`redirect_uri` must be in a server-side allow list (web origin + mobile deep link scheme). Otherwise the server answers `400 redirect_uri_not_allowed`.
+
+## Catalogue: `GET /about.json`
+
+Public. Clients build the service list and the builder forms from it. Nothing is hard-coded.
+
+```json
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "github",
+      "name": "GitHub",
+      "description": "...",
+      "auth": "oauth2",
+      "actions": [
+        {
+          "id": "github.new_issue",
+          "name": "New issue",
+          "description": "...",
+          "params": { "type": "object", "properties": { "repo": { "type": "string" } }, "required": ["repo"] },
+          "outputs": [ { "key": "title", "type": "string", "description": "Issue title" } ]
+        }
+      ],
+      "reactions": []
+    }
+  ],
+  "condition_operators": ["equals", "not_equals", "contains", "not_contains"],
+  "oidc_providers": [ { "id": "google", "name": "Google" } ]
+}
+```
+
+- `params` is a **JSON Schema**, generated from each node's Pydantic model. The web builder renders the form from it.
+- `outputs` are the keys a node declares. They are the only valid targets of key paths.
+- `version` is bumped on any breaking change to this shape. Adding a service or node is not a breaking change.
+- Generated from the node registry, so a new node shows up without editing this endpoint.
+
+## Workflows
+
+### Document shape
+
+A workflow is saved **whole**, in one `POST` or `PUT`. The server needs the whole structure to validate it. Saving node by node would leave half-valid workflows in the DB.
+
+```json
+{
+  "schema_version": 1,
+  "name": "Triage new bugs",
+  "enabled": true,
+  "trigger": { "type": "github.new_issue", "params": { "repo": "owner/repo" } },
+  "steps": [
+    { "id": "notify", "type": "ntfy.send", "params": { "message": "New issue: {{ trigger.title }}" } }
+  ],
+  "condition": {
+    "id": "is_bug",
+    "left": "{{ trigger.label }}",
+    "operator": "equals",
+    "right": "bug",
+    "then": [ { "id": "card", "type": "trello.create_card", "params": { "title": "{{ trigger.title }}" } } ],
+    "else": []
+  }
+}
+```
+
+The shape itself enforces the subject's rules:
+
+| Rule from the subject | How the shape enforces it |
+| --- | --- |
+| Linear chain | `steps` is a list. |
+| At most one condition, two successors | `condition` is one optional object with `then` and `else`. |
+| Branches end the workflow and don't merge | `condition` comes after `steps`, and nothing comes after it. |
+| Conditions are not nested | Branches only hold reactions. Unknown fields are rejected. |
+| No fixed maximum of reactions | Plain lists, no length cap. |
+
+Also checked by the model:
+
+- `schema_version` is `1` (the default if left out). It goes up when this format changes, so old saved workflows can still be read.
+
+- Node ids match `^[a-z][a-z0-9_]{0,31}$` and are unique. `trigger` is reserved: the trigger is referenced as `{{ trigger.<key> }}`.
+- At least one reaction in total. A trigger alone does nothing.
+- `params` values are JSON scalars (string, number, boolean). Key paths only go in strings.
+
+Checked on save by the server, because these need the catalogue. Not done yet:
+
+- `type` exists in `about.json` (an action for `trigger`, a reaction elsewhere).
+- `params` match the node's JSON Schema.
+- Every key path points to `trigger` or an **earlier** node, and to a key that node declares in `outputs`. Earlier means: `steps` before it, then, inside a branch, the nodes before it in that same branch.
+- Every service used is connected (`service_not_connected`).
+
+Validation errors come back as `422`. `errors[].loc` points to the field, for example `steps.0.params.message`, so the builder can highlight it.
+
+Inside the server, this document is turned into a graph (nodes + edges) right after validation. The engine and the key path checks only read that graph, so a future format (nested conditions, merging branches) won't need a new engine. See [ADR 0005](adr/0005-workflow-graph.md).
+
+### Decisions to confirm as a team
+
+- **Empty branch is valid** (`"else": []` above). It means "do nothing". It's the natural way to say "only when X". *Proposed, not decided.*
+- **Disconnecting a service disables the workflows that use it.** `PATCH` to re-enable returns `409 service_not_connected` until it's connected again. *Proposed.*
+
+### Endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/workflows` | Summaries for the list screens: `enabled`, `trigger_type`, last run status and time. |
+| `POST` | `/workflows` | `201` with the full workflow. |
+| `GET` | `/workflows/{id}` | Full document. |
+| `PUT` | `/workflows/{id}` | Replace everything. Same validation as `POST`. |
+| `PATCH` | `/workflows/{id}` | `{enabled}` only. This is what mobile uses. |
+| `DELETE` | `/workflows/{id}` | `204`. |
+
+Another user's workflow returns `404`, not `403`, so ids can't be probed.
+
+## Runs
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/workflows/{id}/runs?limit=20&cursor=` | Newest first. Follow `next_cursor` until it is `null`. |
+| `GET` | `/runs/{id}` | Trigger output, branch taken, then each step with its status, output and error. |
+
+Run status: `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`, `skipped`. What makes a run `failed` belongs to the failure-semantics doc (still open in [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+## Errors
+
+Every 4xx/5xx response has this body, with `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Validation failed",
+  "status": 422,
+  "code": "validation_failed",
+  "detail": null,
+  "errors": [ { "loc": "steps.0.params.message", "code": "unknown_key_path", "message": "..." } ]
+}
+```
+
+- **Clients switch on `code`**, never on `title` or `detail`. `code` is stable and maps to an i18n string in the clients.
+- `errors` is only filled for field-level problems (mostly `422`).
+- Every route documents its error statuses in the spec. A test checks that all of them use this schema.
+
+| Code | Status | When |
+| --- | --- | --- |
+| `validation_failed` | 422 | Body, query or path invalid. See `errors`. |
+| `unauthenticated` | 401 | Missing, invalid or expired access token. |
+| `invalid_credentials` | 401 | Wrong email or password. |
+| `account_not_confirmed` | 403 | Login before confirming the email. |
+| `email_taken` | 409 | Register with an email already used. |
+| `invalid_token` | 400 / 401 | Bad confirmation or refresh token. |
+| `redirect_uri_not_allowed` | 400 | `redirect_uri` not in the allow list. |
+| `not_found` | 404 | Unknown resource, or one the user doesn't own. |
+| `service_not_connected` | 409 / 422 | Enable or save a workflow that uses a service that is not connected. |
+| `not_implemented` | 501 | Route not built yet (temporary). |
+
+## Running it
+
+With Docker, from the repo root:
+
+```sh
+docker compose up --build   # http://localhost:8080/docs
+```
+
+Locally, for development:
+
+```sh
+cd server
+uv sync
+uv run uvicorn area_server.main:app --reload   # http://localhost:8000/docs
+uv run pytest
+```
+
+## Not covered yet
+
+- Schemathesis run against the live server (needs real handlers first).
+- `/health` (only if we pick SYS-HEALTH).
+- Endpoints for whichever additional features we pick (admin, dead letter, export, ...).
