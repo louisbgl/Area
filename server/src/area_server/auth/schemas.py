@@ -1,0 +1,50 @@
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class Credentials(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=128)
+
+
+class ConfirmRequest(BaseModel):
+    token: str
+    """Token from the confirmation email."""
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class TokenPair(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    """Seconds until `access_token` expires."""
+
+
+class User(BaseModel):
+    id: UUID
+    email: EmailStr
+    confirmed: bool
+    created_at: datetime
+
+
+class StartRequest(BaseModel):
+    redirect_uri: str
+    """Where the server sends the browser back at the end of the flow
+    (web URL or mobile deep link). Must be in the server allow list."""
+
+
+class AuthorizeUrl(BaseModel):
+    authorize_url: str
+    """Open this URL in a browser to start the provider's flow."""
+
+
+class ExchangeRequest(BaseModel):
+    code: str
+    """One-time code the server put in `redirect_uri` after an OIDC login."""
