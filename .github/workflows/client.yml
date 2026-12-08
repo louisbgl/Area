@@ -13,10 +13,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  setup:
-    name: Install client dependencies
+  checks:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: lint
+            command: npm run lint
+          - name: type check
+            command: npm run typecheck
+          - name: tests
+            command: npm run test:server
+          - name: builds
+            command: |
+              npm run build
+              npx expo export --platform android --output-dir dist/android
+    env:
+      CI: '1'
     defaults:
       run:
         working-directory: client
@@ -28,3 +44,5 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.command }}

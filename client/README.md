@@ -22,15 +22,19 @@ Expo prints the local URL. Open it in your browser.
 ```sh
 npm run lint
 npm run typecheck
+npm run test:server
 npm run build
+npx expo export --platform android --output-dir dist/android
 ```
 
 ESLint uses the Expo configuration. Generated API types, build output and native
 project directories are excluded. Warnings fail `npm run lint`.
 
-The client GitHub Actions workflow currently only installs Node and dependencies
-on pull requests and pushes to `dev`. The lint, type, test and build steps will
-be added separately.
+The client GitHub Actions workflow runs four jobs on pull requests and pushes to
+`dev`: lint, type checking, server-address tests, and web/Android exports. Each job
+uses the Node version from `.nvmrc`, caches npm downloads and runs `npm ci`.
+The Android export checks the JavaScript bundle and assets; it does not build an
+installable APK (issue #25).
 
 The build writes static files to `dist/`. Configure hosting to serve
 `+not-found.html` for unknown paths with HTTP status 404.
