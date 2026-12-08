@@ -7,6 +7,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      "expo-font",
       [
         "expo-build-properties",
         {

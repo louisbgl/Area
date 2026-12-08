@@ -2,9 +2,23 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DarkTheme, DefaultTheme } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import { fonts } from './typography';
+
+const navigationFonts = {
+  regular: { fontFamily: fonts.regular, fontWeight: 'normal' as const },
+  medium: { fontFamily: fonts.medium, fontWeight: 'normal' as const },
+  bold: { fontFamily: fonts.bold, fontWeight: 'normal' as const },
+  heavy: { fontFamily: fonts.bold, fontWeight: 'normal' as const },
+};
+
+export const errorColors = {
+  light: { background: '#fff1f2', border: '#fecdd3', accent: '#be123c' },
+  dark: { background: '#2d1b27', border: '#713047', accent: '#fda4af' },
+};
 
 const lightTheme = {
   ...DefaultTheme,
+  fonts: navigationFonts,
   colors: {
     ...DefaultTheme.colors,
     primary: '#1d4ed8',
@@ -17,6 +31,7 @@ const lightTheme = {
 
 const darkTheme = {
   ...DarkTheme,
+  fonts: navigationFonts,
   colors: {
     ...DarkTheme.colors,
     primary: '#93c5fd',
