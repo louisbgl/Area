@@ -1,21 +1,8 @@
 name: Feature request
 description: New feature, service, action or reaction
 title: "feat: "
-labels: [enhancement]
+labels: ["type: feature"]
 body:
-  - type: dropdown
-    id: area
-    attributes:
-      label: Area
-      multiple: true
-      options:
-        - Server
-        - Web client
-        - Mobile client
-        - Infra / CI
-        - Other
-    validations:
-      required: true
   - type: textarea
     id: need
     attributes:

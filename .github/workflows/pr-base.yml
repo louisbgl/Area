@@ -1,0 +1,25 @@
+name: PR base
+
+# main is the default branch (releases), but work goes through dev.
+# Any PR opened against main from a branch other than dev is moved to dev.
+on:
+  pull_request:
+    types: [opened, reopened, edited]
+    branches: [main]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  retarget:
+    name: Retarget to dev
+    if: github.head_ref != 'dev'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr edit "$PR" --repo "$REPO" --base dev
+          gh pr comment "$PR" --repo "$REPO" --body "Base moved to \`dev\`: only \`dev\` merges into \`main\` (see CONTRIBUTING.md)."
