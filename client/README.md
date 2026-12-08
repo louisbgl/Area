@@ -2,7 +2,7 @@
 
 React Native + Expo Router, with strict TypeScript. This first step contains a
 temporary home page and a not-found page, translated into French and English.
-API calls come next.
+It also includes a typed API client generated from the FastAPI OpenAPI contract.
 
 ## Run locally
 
@@ -41,7 +41,7 @@ will become `/login`.
 `i18n/index.ts` initializes i18next with `fr.json` and `en.json`. Add the same
 keys to both files, then use `t('section.key')` from `useTranslation()` in screens.
 
-The globe button in the header switches the page text and navigation titles.
+The translation icon in the header switches the page text and navigation titles.
 Its accessible label describes the target language.
 French is the default language. The selection lasts while the app is open;
 reloading resets it to French.
@@ -56,3 +56,59 @@ with AsyncStorage and restored on the next launch, on web and Android.
 passes the selected theme to Expo Router. Use `useTheme()` from `expo-router`
 in new components, with `colors.background`, `colors.card`, `colors.text`,
 `colors.primary` and `colors.border`, instead of hard-coded colors.
+
+Header icons use `lucide-react-native`: Languages, Sun and Moon.
+
+Manrope is bundled locally with `@expo-google-fonts/manrope` and loaded by
+`expo-font` in the root layout. Use the `fonts` names from `typography.ts` for
+text styles; each name already includes its weight, so no `fontWeight` is needed.
+Navigation uses the same font through the theme.
+
+## API client
+
+Start the FastAPI server first (`docker compose up server` from the repository
+root exposes it on port 8080). The default API address is `http://localhost:8080`.
+To use another server, copy `.env.example` to `.env.local` and change
+`EXPO_PUBLIC_API_URL`. Both the app and generator use this address. Restart Expo
+after changing it. On a physical Android device, use your computer's LAN address
+instead of `localhost`.
+
+```sh
+npm run api:generate
+```
+
+This reads the server's `/openapi.json` and writes `api/schema.d.ts` using
+`openapi-typescript`. Do not edit that file manually. Regenerate and commit it
+whenever the API contract changes. The generated file is committed so client
+typechecks and builds do not need a running server.
+
+`api/client.ts` configures `openapi-fetch` with those generated types:
+
+```ts
+import { api } from '../api/client';
+
+const { data, error } = await api.GET('/workflows');
+```
+
+Routes, parameters, request bodies and response types come from the server.
+The current backend still returns `501` for unimplemented endpoints. The server
+allows web origins `http://localhost:8081` and `http://127.0.0.1:8081` by default.
+For another web port or a deployed client, set the server's `CORS_ORIGINS` to a
+comma-separated list of exact origins (scheme, hostname and port). Rebuild the
+server after updating its code: `docker compose up -d --build server`.
+
+TypeScript stays on 5.9 because openapi-typescript 7 requires TypeScript 5.
+It is excluded from Expo's version upgrades to preserve that compatibility.
+
+## API errors
+
+Place `ApiErrorNotice` next to the action that failed and pass the server's
+`code`. It reads `apiErrors.messages` in both translation files, falls back to
+a generic message for unknown codes, and never displays the raw server message.
+Pass `onRetry` only when repeating the action is useful and safe, and `retrying`
+while that request runs. Network failures use the client code `network_error`.
+
+```tsx
+<ApiErrorNotice code={getErrorCode(error)} />
+<ApiErrorNotice code="network_error" onRetry={reload} retrying={loading} />
+```

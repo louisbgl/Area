@@ -3,6 +3,26 @@
     "description": "Connect your services and automate your tasks.",
     "comingSoon": "The first screens are coming soon."
   },
+  "apiErrors": {
+    "title": "Unable to continue",
+    "retry": "Try again",
+    "retrying": "Trying again…",
+    "messages": {
+      "unauthenticated": "Sign in to continue.",
+      "invalid_credentials": "The email address or password is incorrect.",
+      "account_not_confirmed": "Confirm your email address before signing in.",
+      "email_taken": "This email address is already in use.",
+      "invalid_token": "This link or session has expired. Start again.",
+      "redirect_uri_not_allowed": "This sign-in is not available from this address.",
+      "validation_failed": "Some information is incorrect. Check the fields you entered.",
+      "not_found": "This item cannot be found or is no longer available.",
+      "service_not_connected": "Connect the required service before continuing.",
+      "not_implemented": "This feature is not available yet.",
+      "forbidden": "You do not have permission to perform this action.",
+      "network_error": "Unable to reach the server. Check your connection, then try again.",
+      "unknown": "An unexpected problem occurred. Please try again later."
+    }
+  },
   "notFound": {
     "title": "Page not found",
     "backHome": "Back to home"

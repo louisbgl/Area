@@ -6,7 +6,8 @@
     "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-font"
     ],
     "web": {
       "bundler": "metro",

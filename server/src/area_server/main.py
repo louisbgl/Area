@@ -1,6 +1,8 @@
+import os
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from area_server import errors
@@ -11,6 +13,18 @@ from area_server.runs.router import router as runs_router
 from area_server.workflows.router import router as workflows_router
 
 app = FastAPI(title="AREA API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS", "http://localhost:8081,http://127.0.0.1:8081"
+        ).split(",")
+        if origin.strip()
+    ],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 errors.install(app)
 
 for router in (

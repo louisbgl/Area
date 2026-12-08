@@ -1,6 +1,7 @@
 import { Link, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { fonts } from '../typography';
 
 export default function NotFoundScreen() {
   const { t } = useTranslation();
@@ -24,9 +25,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
   link: {
+    fontFamily: fonts.regular,
     textDecorationLine: 'underline',
     padding: 12,
   },

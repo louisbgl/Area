@@ -1,6 +1,7 @@
 import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { fonts } from '../typography';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -9,8 +10,8 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text role="heading" style={[styles.title, { color: colors.text }]}>AREA</Text>
-      <Text style={{ color: colors.text }}>{t('home.description')}</Text>
-      <Text style={{ color: colors.text }}>{t('home.comingSoon')}</Text>
+      <Text style={[styles.body, { color: colors.text }]}>{t('home.description')}</Text>
+      <Text style={[styles.body, { color: colors.text }]}>{t('home.comingSoon')}</Text>
     </View>
   );
 }
@@ -25,6 +26,9 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
+  },
+  body: {
+    fontFamily: fonts.regular,
   },
 });
