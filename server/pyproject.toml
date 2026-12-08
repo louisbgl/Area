@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "AREA application server: HTTP API, hooks and workflow engine."
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
     "fastapi>=0.165.2",
     "pydantic[email]>=2.14.4",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.55.0",
 ]
 
@@ -19,6 +22,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "testcontainers[postgres]>=4.15.0",
 ]
 
 [tool.ruff]
