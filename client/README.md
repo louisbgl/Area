@@ -31,6 +31,7 @@ The build writes static files to `dist/`. Configure hosting to serve
 
 - `app/_layout.tsx`: shared navigation and page titles.
 - `app/index.tsx`: temporary home page at `/`.
+- `app/server.tsx`: server address configuration at `/server`.
 - `app/+not-found.tsx`: unknown routes, with a link back home.
 
 Add a file inside `app/` to add a route. For example, `app/login.tsx`
@@ -68,10 +69,16 @@ Navigation uses the same font through the theme.
 
 Start the FastAPI server first (`docker compose up server` from the repository
 root exposes it on port 8080). The default API address is `http://localhost:8080`.
-To use another server, copy `.env.example` to `.env.local` and change
-`EXPO_PUBLIC_API_URL`. Both the app and generator use this address. Restart Expo
-after changing it. On a physical Android device, use your computer's LAN address
-instead of `localhost`.
+Users can change the runtime address from **Server** on the home page. It is
+checked and saved on the device, then used by subsequent API calls, including
+after restarting the app.
+
+For the initial address and API generation, copy `.env.example` to `.env.local`
+and set `EXPO_PUBLIC_API_URL`. Restart Expo after changing this environment
+variable. A device's saved address takes precedence for runtime calls; the
+generator always uses the environment variable. On a physical Android device,
+use your computer's LAN address instead of `localhost`. See
+[Android setup and acceptance checks](../docs/MOBILE.md).
 
 ```sh
 npm run api:generate
@@ -85,10 +92,14 @@ typechecks and builds do not need a running server.
 `api/client.ts` configures `openapi-fetch` with those generated types:
 
 ```ts
-import { api } from '../api/client';
+import { getApi } from '../api/client';
 
+const api = await getApi();
 const { data, error } = await api.GET('/workflows');
 ```
+
+Call `getApi()` inside each action: it reads the saved address before creating
+the client, so an address change applies without restarting the app.
 
 Routes, parameters, request bodies and response types come from the server.
 The current backend still returns `501` for unimplemented endpoints. The server

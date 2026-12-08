@@ -35,8 +35,10 @@ saved address unchanged.
 
 The address is stored on the device with AsyncStorage and restored when the
 screen opens again, including after an app restart. `EXPO_PUBLIC_API_URL` provides
-the initial value when no address is saved. Connecting this preference to the
-generated API client is pending the committed client from issue #14.
+the initial value when no address is saved, falling back to `http://localhost:8080`.
+The typed API client reads this preference before each `getApi()` call. Create a
+client inside each action so a saved address change applies to the next action,
+without restarting the app. Existing in-flight requests keep their original server.
 
 For a backend exposed on port 8080:
 

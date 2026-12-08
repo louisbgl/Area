@@ -16,6 +16,10 @@ before(async () => {
     } else if (request.url === '/other/openapi.json') {
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ message: 'not an API' }));
+    } else if (request.url === '/bad-paths/openapi.json') {
+      response.end(JSON.stringify({ openapi: '3.1.0', paths: [] }));
+    } else if (request.url === '/bad-version/openapi.json') {
+      response.end(JSON.stringify({ openapi: 'not-openapi', paths: {} }));
     } else if (request.url === '/html/openapi.json') {
       response.end('<html>Not an API</html>');
     } else {
@@ -51,7 +55,7 @@ test('checks the OpenAPI endpoint, including a server base path', async () => {
 });
 
 test('rejects HTTP errors, unrelated JSON and non-JSON responses', async () => {
-  for (const path of ['offline', 'other', 'html']) {
+  for (const path of ['offline', 'other', 'html', 'bad-paths', 'bad-version']) {
     await assert.rejects(checkServerAddress(`${address}/${path}`));
   }
 });
