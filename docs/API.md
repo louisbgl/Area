@@ -189,7 +189,7 @@ Another user's workflow returns `404`, not `403`, so ids can't be probed.
 | `GET` | `/workflows/{id}/runs?limit=20&cursor=` | Newest first. Follow `next_cursor` until it is `null`. |
 | `GET` | `/runs/{id}` | Trigger output, branch taken, then each step with its status, output and error. |
 
-Run status: `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`, `skipped`. What makes a run `failed` belongs to the failure-semantics doc (still open in [ARCHITECTURE.md](ARCHITECTURE.md)).
+Run status: `pending` (saved, not started yet), `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`, `skipped`. What makes a run `failed` belongs to the failure-semantics doc (still open in [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 ## Errors
 
