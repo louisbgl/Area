@@ -1,6 +1,30 @@
-# Additional features: ideas
+# Additional features
 
-**Not decided yet.** This files acts like a summary of all possible additional features, making it easier for our group to decide.
+**Proposed selection below, waiting for the whole team to agree.** The rest of the file sums up every feature, to explain the choice.
+
+## Our selection (proposed)
+
+| Id | Pts | What it is | Why we pick it |
+| --- | --- | --- | --- |
+| ENG-ADR | 1 | Our big decisions are written down as ADRs. | We already do it: 5 ADRs, including the one on the workflow engine (0005). |
+| ENG-EXT | 2 | A new action or reaction is added without touching the engine. | It's how we build the node registry and `about.json` anyway. |
+| ENG-RETRY | 2 | Failed steps retry with growing delays, never doing the same side effect twice, and give up into a replayable dead letter list. | Fixes the lost notification bug all three PoCs had, and needs no broker. |
+| ENG-TEMPLATES | 3 | Export a workflow to a file without credentials, another user imports it on their own services. | Our workflow format already has no tokens, a `schema_version` and save-time checks, so most of it exists. |
+| SEC-CRYPTO | 2 | Third-party tokens are encrypted in the DB, with the key kept outside the repo and the DB. | We store other people's tokens: we should protect them anyway. |
+| SYS-HEALTH | 1 | `/health` says which dependency is down (DB, auth providers, hook runner), in under a second. | Small, and it makes the product easier to run and debug. |
+| **Total** | **11** | | |
+
+Why this mix:
+
+- **11 points for 6 needed.** We can lose ENG-TEMPLATES (3), or any two 2-point features, and still pass.
+- **Mostly ENG, plus one SEC and one SYS.** It matches what we want to learn, and covers three domains as the subject asks.
+- **Everything builds on work we do anyway:** node registry, run records, the workflow document, token storage. No new infrastructure (no broker, no Kubernetes, no monitoring stack).
+- **Left out on purpose:**
+  - ENG-ASYNC: 3 points all-or-nothing, and it adds a worker and a queue.
+  - SYS-OBS: heavy infra and UI.
+  - ENG-ADMIN: mostly CRUD, little to learn.
+
+Owners per feature: to decide.
 
 ## The rules, quickly
 
@@ -77,6 +101,6 @@
 
 ## To decide together
 
-- [ ] Which combo (or another one)?
+- [ ] Agree on the selection above (or change it).
 - [ ] One owner per feature, spread fairly across the three of us.
 - [ ] For each feature: one line on what we learn from it.
