@@ -20,9 +20,17 @@ Expo prints the local URL. Open it in your browser.
 ## Checks and production build
 
 ```sh
+npm run lint
 npm run typecheck
 npm run build
 ```
+
+ESLint uses the Expo configuration. Generated API types, build output and native
+project directories are excluded. Warnings fail `npm run lint`.
+
+The client GitHub Actions workflow currently only installs Node and dependencies
+on pull requests and pushes to `dev`. The lint, type, test and build steps will
+be added separately.
 
 The build writes static files to `dist/`. Configure hosting to serve
 `+not-found.html` for unknown paths with HTTP status 404.
