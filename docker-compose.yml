@@ -1,8 +1,30 @@
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: area
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: area
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U area -d area"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
   server:
     build: ./server
     ports:
       - "8080:8000"
     environment:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
+      DATABASE_URL: postgresql+asyncpg://area:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/area
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  db-data:
