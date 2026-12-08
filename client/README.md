@@ -45,3 +45,14 @@ The globe button in the header switches the page text and navigation titles.
 Its accessible label describes the target language.
 French is the default language. The selection lasts while the app is open;
 reloading resets it to French.
+
+## Themes
+
+The sun/moon button switches the whole app between light and dark mode.
+The first launch follows the system theme. An explicit choice is saved locally
+with AsyncStorage and restored on the next launch, on web and Android.
+
+`theme.ts` defines the two palettes and loads the preference. The root layout
+passes the selected theme to Expo Router. Use `useTheme()` from `expo-router`
+in new components, with `colors.background`, `colors.card`, `colors.text`,
+`colors.primary` and `colors.border`, instead of hard-coded colors.

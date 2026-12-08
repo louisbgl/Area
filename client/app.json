@@ -3,6 +3,7 @@
     "name": "AREA",
     "slug": "area",
     "scheme": "area",
+    "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
       "expo-status-bar"

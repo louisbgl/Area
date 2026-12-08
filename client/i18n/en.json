@@ -12,5 +12,9 @@
   },
   "language": {
     "switch": "Switch to French"
+  },
+  "theme": {
+    "dark": "Switch to dark mode",
+    "light": "Switch to light mode"
   }
 }

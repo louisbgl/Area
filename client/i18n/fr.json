@@ -12,5 +12,9 @@
   },
   "language": {
     "switch": "Passer en anglais"
+  },
+  "theme": {
+    "dark": "Activer le thème sombre",
+    "light": "Activer le thème clair"
   }
 }

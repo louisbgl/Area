@@ -1,14 +1,15 @@
-import { Link } from 'expo-router';
+import { Link, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function NotFoundScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   return (
-    <View style={styles.container}>
-      <Text role="heading" style={styles.title}>{t('notFound.title')}</Text>
-      <Link href="/" style={styles.link}>{t('notFound.backHome')}</Link>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text role="heading" style={[styles.title, { color: colors.text }]}>{t('notFound.title')}</Text>
+      <Link href="/" style={[styles.link, { color: colors.primary }]}>{t('notFound.backHome')}</Link>
     </View>
   );
 }
@@ -20,14 +21,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
     gap: 16,
-    backgroundColor: '#ffffff',
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
   },
   link: {
-    color: '#1d4ed8',
     textDecorationLine: 'underline',
     padding: 12,
   },
