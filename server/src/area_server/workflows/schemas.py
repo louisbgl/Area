@@ -67,7 +67,7 @@ class WorkflowInput(_Strict):
     condition: Condition | None = None
 
     @model_validator(mode="after")
-    def _check_structure(self) -> "WorkflowInput":
+    def _check_structure(self) -> WorkflowInput:
         ids = [s.id for s in self.steps]
         if self.condition:
             c = self.condition

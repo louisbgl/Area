@@ -231,7 +231,7 @@ With Docker, from the repo root:
 docker compose up --build   # http://localhost:8080/docs
 ```
 
-Locally, for development:
+Locally, for development. Needs Python 3.14 (pinned in `server/.python-version`, same as the Docker image). If uv can't find it, run `uv python install` in `server/`.
 
 ```sh
 cd server

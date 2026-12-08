@@ -2,7 +2,7 @@
 name = "area-server"
 version = "0.1.0"
 description = "AREA application server: HTTP API, hooks and workflow engine."
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.2",
     "pydantic[email]>=2.14.4",
