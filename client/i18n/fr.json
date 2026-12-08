@@ -16,5 +16,19 @@
   "theme": {
     "dark": "Activer le thème sombre",
     "light": "Activer le thème clair"
+  },
+  "server": {
+    "title": "Serveur",
+    "description": "Choisissez le serveur AREA auquel cette application se connecte.",
+    "address": "Adresse du serveur",
+    "hint": "Sur téléphone, utilisez l’adresse réseau de votre ordinateur. localhost désigne le téléphone lui-même.",
+    "save": "Vérifier et enregistrer",
+    "loading": "Chargement de l’adresse…",
+    "checking": "Connexion au serveur…",
+    "saved": "Adresse du serveur enregistrée.",
+    "invalidAddress": "Saisissez une adresse HTTP ou HTTPS valide, sans identifiants, paramètres ni fragment.",
+    "unreachable": "Serveur AREA inaccessible. Vérifiez l’adresse, votre connexion et que le serveur est démarré.",
+    "loadError": "Impossible de charger l’adresse enregistrée. Vous pouvez la saisir à nouveau.",
+    "saveError": "Impossible d’enregistrer l’adresse sur cet appareil. Réessayez."
   }
 }

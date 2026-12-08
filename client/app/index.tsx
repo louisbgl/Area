@@ -1,4 +1,4 @@
-import { useTheme } from 'expo-router';
+import { Link, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -11,6 +11,7 @@ export default function HomeScreen() {
       <Text role="heading" style={[styles.title, { color: colors.text }]}>AREA</Text>
       <Text style={{ color: colors.text }}>{t('home.description')}</Text>
       <Text style={{ color: colors.text }}>{t('home.comingSoon')}</Text>
+      <Link href="/server" style={{ color: colors.primary, padding: 12, textDecorationLine: 'underline' }}>{t('server.title')}</Link>
     </View>
   );
 }

@@ -16,5 +16,19 @@
   "theme": {
     "dark": "Switch to dark mode",
     "light": "Switch to light mode"
+  },
+  "server": {
+    "title": "Server",
+    "description": "Choose the AREA server this application connects to.",
+    "address": "Server address",
+    "hint": "On a phone, use your computer’s network address. localhost refers to the phone itself.",
+    "save": "Check and save",
+    "loading": "Loading address…",
+    "checking": "Connecting to server…",
+    "saved": "Server address saved.",
+    "invalidAddress": "Enter a valid HTTP or HTTPS address without credentials, query parameters or a fragment.",
+    "unreachable": "AREA server unreachable. Check the address, your connection and that the server is running.",
+    "loadError": "Could not load the saved address. You can enter it again.",
+    "saveError": "Could not save the address on this device. Try again."
   }
 }

@@ -39,6 +39,7 @@ export default function RootLayout() {
         headerBackTitle: t('navigation.back'),
       }}>
         <Stack.Screen name="index" options={{ title: 'AREA' }} />
+        <Stack.Screen name="server" options={{ title: t('server.title') }} />
         <Stack.Screen name="+not-found" options={{ title: t('notFound.title') }} />
       </Stack>
     </ThemeProvider>
