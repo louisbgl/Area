@@ -1,6 +1,7 @@
 import { useTheme } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
+import { createStyles } from './HeaderButton.styles';
 
 type Props = {
   label: string;
@@ -11,6 +12,7 @@ type Props = {
 
 export default function HeaderButton({ label, onPress, children, disabled }: Props) {
   const { colors } = useTheme();
+  const styles = createStyles(colors);
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -21,21 +23,9 @@ export default function HeaderButton({ label, onPress, children, disabled }: Pro
       disabled={disabled}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      style={({ pressed }) => [styles.button, {
-        backgroundColor: pressed || hovered ? colors.border : 'transparent',
-      }]}
+      style={({ pressed }) => [styles.button, (pressed || hovered) && styles.highlighted]}
     >
       {children}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    minWidth: 44,
-    borderRadius: 10,
-  },
-});

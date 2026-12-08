@@ -29,12 +29,25 @@ The build writes static files to `dist/`. Configure hosting to serve
 
 ## Routes
 
-- `app/_layout.tsx`: shared navigation and page titles.
-- `app/index.tsx`: temporary home page at `/`.
-- `app/+not-found.tsx`: unknown routes, with a link back home.
+- `app/_layout.tsx`: exports the shared layout from `layouts/RootLayout.tsx`.
+- `app/index.tsx`: exports `screens/HomeScreen.tsx` at `/`.
+- `app/+not-found.tsx`: exports `screens/NotFoundScreen.tsx` for unknown routes.
 
 Add a file inside `app/` to add a route. For example, `app/login.tsx`
 will become `/login`.
+
+## Component styles
+
+Keep each component's styles in a neighboring `Component.styles.ts` file.
+Use React Native `StyleSheet` so the same styles work on web and Android.
+Styles that depend on the theme use a `createStyles` function, called with the
+current theme or its colors. Components select styles for interaction states
+(pressed, hovered, loading) without defining style values in JSX.
+
+Screen implementations live in `screens/`, and the root layout in `layouts/`,
+alongside their styles. Keep only route files in `app/`: Expo Router would treat
+style files there as routes. Components without their own styles do not need a
+`.styles.ts` file.
 
 ## Translations
 
