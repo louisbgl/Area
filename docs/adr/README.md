@@ -10,6 +10,7 @@ One file per important decision. Each one says what we picked, what else we look
 | [0002](0002-frontend-expo.md) | Front-end: React Native + Expo, one codebase for web and Android | Accepted | 2026-12-02 |
 | [0003](0003-persistence-postgresql.md) | Persistence: PostgreSQL | Accepted | 2026-12-02 |
 | [0004](0004-project-management.md) | Project management: Kanban on GitHub Projects | Accepted | 2026-12-02 |
+| [0005](0005-workflow-graph.md) | Workflow engine: strict document outside, graph inside | Proposed | 2026-12-07 |
 
 ## Rules
 
