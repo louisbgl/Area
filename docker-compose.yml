@@ -1,4 +1,10 @@
 services:
+  web:
+    build: ./client
+    ports:
+      - "8081:80"
+    restart: unless-stopped
+
   db:
     image: postgres:17
     environment:
