@@ -1,7 +1,8 @@
 # AREA client
 
 React Native + Expo Router, with strict TypeScript. This first step contains a
-temporary home page and a not-found page. Translations and API calls come next.
+temporary home page and a not-found page, translated into French and English.
+API calls come next.
 
 ## Run locally
 
@@ -34,3 +35,13 @@ The build writes static files to `dist/`. Configure hosting to serve
 
 Add a file inside `app/` to add a route. For example, `app/login.tsx`
 will become `/login`.
+
+## Translations
+
+`i18n/index.ts` initializes i18next with `fr.json` and `en.json`. Add the same
+keys to both files, then use `t('section.key')` from `useTranslation()` in screens.
+
+The globe button in the header switches the page text and navigation titles.
+Its accessible label describes the target language.
+French is the default language. The selection lasts while the app is open;
+reloading resets it to French.

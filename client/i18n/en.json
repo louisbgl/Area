@@ -1,0 +1,16 @@
+{
+  "home": {
+    "description": "Connect your services and automate your tasks.",
+    "comingSoon": "The first screens are coming soon."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "backHome": "Back to home"
+  },
+  "navigation": {
+    "back": "Back"
+  },
+  "language": {
+    "switch": "Switch to French"
+  }
+}

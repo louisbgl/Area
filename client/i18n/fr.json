@@ -1,0 +1,16 @@
+{
+  "home": {
+    "description": "Connectez vos services et automatisez vos tâches.",
+    "comingSoon": "Les premiers écrans arrivent bientôt."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "backHome": "Retour à l’accueil"
+  },
+  "navigation": {
+    "back": "Retour"
+  },
+  "language": {
+    "switch": "Passer en anglais"
+  }
+}

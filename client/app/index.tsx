@@ -1,11 +1,14 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.container}>
       <Text role="heading" style={styles.title}>AREA</Text>
-      <Text>Connectez vos services et automatisez vos tâches.</Text>
-      <Text>Les premiers écrans arrivent bientôt.</Text>
+      <Text>{t('home.description')}</Text>
+      <Text>{t('home.comingSoon')}</Text>
     </View>
   );
 }
