@@ -6,11 +6,22 @@
     "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
       "output": "static"
+    },
+    "android": {
+      "package": "com.area.app"
     }
   }
 }

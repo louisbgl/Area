@@ -2,7 +2,8 @@ import { useTheme } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
-import { checkServerAddress, getServerAddress, normalizeServerAddress, saveServerAddress } from '../server/address';
+import { getServerAddress, saveServerAddress } from '../server/address';
+import { checkServerAddress, normalizeServerAddress } from '../server/connection';
 
 type ErrorKey = 'invalidAddress' | 'unreachable' | 'loadError' | 'saveError';
 
