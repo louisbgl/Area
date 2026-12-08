@@ -1,0 +1,36 @@
+# AREA client
+
+React Native + Expo Router, with strict TypeScript. This first step contains a
+temporary home page and a not-found page. Translations and API calls come next.
+
+## Run locally
+
+Use Node.js 22.13 or later in the 22.x series (`nvm use` with nvm installed).
+
+```sh
+cd client
+nvm use
+npm ci
+npm run web
+```
+
+Expo prints the local URL. Open it in your browser.
+
+## Checks and production build
+
+```sh
+npm run typecheck
+npm run build
+```
+
+The build writes static files to `dist/`. Configure hosting to serve
+`+not-found.html` for unknown paths with HTTP status 404.
+
+## Routes
+
+- `app/_layout.tsx`: shared navigation and page titles.
+- `app/index.tsx`: temporary home page at `/`.
+- `app/+not-found.tsx`: unknown routes, with a link back home.
+
+Add a file inside `app/` to add a route. For example, `app/login.tsx`
+will become `/login`.
