@@ -76,12 +76,12 @@ def _response(problem: Problem) -> JSONResponse:
 
 
 async def _api_error(_: Request, exc: Exception) -> JSONResponse:
-    assert isinstance(exc, ApiError)
+    assert isinstance(exc, ApiError)  # noqa: S101 - type narrowing only
     return _response(exc.problem)
 
 
 async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
-    assert isinstance(exc, RequestValidationError)
+    assert isinstance(exc, RequestValidationError)  # noqa: S101 - type narrowing only
     errors = [
         FieldError(
             loc=".".join(str(part) for part in err["loc"][1:]),
@@ -96,7 +96,7 @@ async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
 
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
-    assert isinstance(exc, StarletteHTTPException)
+    assert isinstance(exc, StarletteHTTPException)  # noqa: S101 - type narrowing only
     title = _DESCRIPTIONS.get(exc.status_code, str(exc.detail))
     code = title.lower().replace(" ", "_")
     return _response(Problem(title=title, status=exc.status_code, code=code))

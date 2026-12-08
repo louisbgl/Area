@@ -7,10 +7,10 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-import area_server.auth.models  # noqa: F401
-import area_server.connections.models  # noqa: F401
-import area_server.hooks.models  # noqa: F401
-import area_server.runs.models  # noqa: F401
+import area_server.auth.models
+import area_server.connections.models
+import area_server.hooks.models
+import area_server.runs.models
 import area_server.workflows.models  # noqa: F401
 from area_server.db import Base
 
