@@ -1,0 +1,48 @@
+name: Client
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: lint
+            command: npm run lint
+          - name: type check
+            command: npm run typecheck
+          - name: tests
+            command: npm run test:server
+          - name: builds
+            command: |
+              npm run build
+              npx expo export --platform android --output-dir dist/android
+    env:
+      CI: '1'
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.command }}

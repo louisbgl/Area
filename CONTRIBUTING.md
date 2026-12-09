@@ -3,6 +3,47 @@
 Team workflow: branches, issues, pull requests and releases.
 To extend the product (services, actions, reactions, workflow nodes), see [HOWTOCONTRIBUTE.md](HOWTOCONTRIBUTE.md).
 
+## Local setup
+
+1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (`openssl rand -hex 24`). Use the same password in `DATABASE_URL`.
+2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`.
+
+The database port is not published. To reach it from your machine (to run Alembic or the server outside Docker), create a `compose.override.yml`. Compose loads it automatically, and git ignores it:
+
+```yaml
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+```
+
+### Server checks
+
+From `server/`. The tests need Docker running: the migration test starts its own Postgres.
+
+```sh
+uv run ruff format --check . && uv run ruff check . && uv run mypy src tests && uv run pytest
+```
+
+The same checks run on every pull request (`Server` workflow), plus a Docker build and a CodeQL security scan. A red check means the PR can't be merged.
+
+### Database migrations
+
+Every schema change is a migration file in `server/src/area_server/migrations/versions/`. Never change the database by hand.
+
+1. Change the models.
+2. From `server/`, with the database running and the override above:
+
+   ```sh
+   uv run --env-file ../.env alembic upgrade head
+   uv run --env-file ../.env alembic revision --autogenerate -m "add users"
+   ```
+
+3. **Read the generated file.** Autogenerate misses some changes: a rename becomes a drop + an add, and data is lost.
+4. Apply it: `uv run --env-file ../.env alembic upgrade head`, or restart the server container.
+
+The migration test fails if the models and the migrations don't match.
+
 ## Branches
 
 | Branch | Role | Merged by |

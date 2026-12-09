@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-RunStatus = Literal["running", "succeeded", "failed"]
+RunStatus = Literal["pending", "running", "succeeded", "failed"]
 StepStatus = Literal["succeeded", "failed", "skipped"]
 
 

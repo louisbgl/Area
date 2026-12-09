@@ -1,0 +1,165 @@
+# AREA client
+
+React Native + Expo Router, with strict TypeScript. This first step contains a
+temporary home page and a not-found page, translated into French and English.
+It also includes a typed API client generated from the FastAPI OpenAPI contract.
+
+## Run locally
+
+Use Node.js 22.13 or later in the 22.x series (`nvm use` with nvm installed).
+
+```sh
+cd client
+nvm use
+npm ci
+npm run web
+```
+
+Expo prints the local URL. Open it in your browser.
+
+## Checks and production build
+
+```sh
+npm run lint
+npm run typecheck
+npm run test:server
+npm run build
+npx expo export --platform android --output-dir dist/android
+```
+
+ESLint uses the Expo configuration. Generated API types, build output and native
+project directories are excluded. Warnings fail `npm run lint`.
+
+The client GitHub Actions workflow runs four jobs on pull requests and pushes to
+`dev`: lint, type checking, server-address tests, and web/Android exports. Each job
+uses the Node version from `.nvmrc`, caches npm downloads and runs `npm ci`.
+The Android export checks the JavaScript bundle and assets; it does not build an
+installable APK (issue #25).
+
+The build writes static files to `dist/`. Configure hosting to serve
+`+not-found.html` for unknown paths with HTTP status 404.
+
+## Routes
+
+- `app/_layout.tsx`: exports the shared layout from `layouts/RootLayout.tsx`.
+- `app/index.tsx`: exports `screens/HomeScreen.tsx` at `/`.
+- `app/server.tsx`: exports `screens/ServerScreen.tsx` at `/server`.
+- `app/+not-found.tsx`: exports `screens/NotFoundScreen.tsx` for unknown routes.
+
+Add a file inside `app/` to add a route. For example, `app/login.tsx`
+will become `/login`.
+
+## Component styles
+
+Keep each component's styles in a neighboring `Component.styles.ts` file.
+Use React Native `StyleSheet` so the same styles work on web and Android.
+Styles that depend on the theme use a `createStyles` function, called with the
+current theme or its colors. Components select styles for interaction states
+(pressed, hovered, loading) without defining style values in JSX.
+
+Screen implementations live in `screens/`, and the root layout in `layouts/`,
+alongside their styles. Keep only route files in `app/`: Expo Router would treat
+style files there as routes. Components without their own styles do not need a
+`.styles.ts` file.
+
+## Translations
+
+`i18n/index.ts` initializes i18next with `fr.json` and `en.json`. Add the same
+keys to both files, then use `t('section.key')` from `useTranslation()` in screens.
+
+The translation icon in the header switches the page text and navigation titles.
+Its accessible label describes the target language.
+French is the default language. The selection lasts while the app is open;
+reloading resets it to French.
+
+## Themes
+
+The sun/moon button switches the whole app between light and dark mode.
+The first launch follows the system theme. An explicit choice is saved locally
+with AsyncStorage and restored on the next launch, on web and Android.
+
+`theme.ts` defines the two palettes and loads the preference. The root layout
+passes the selected theme to Expo Router. Use `useTheme()` from `expo-router`
+in new components, with `colors.background`, `colors.card`, `colors.text`,
+`colors.primary` and `colors.border`, instead of hard-coded colors.
+
+Header icons use `lucide-react-native`: Languages, Sun and Moon.
+
+Manrope is bundled locally with `@expo-google-fonts/manrope` and loaded by
+`expo-font` in the root layout. Use the `fonts` names from `typography.ts` for
+text styles; each name already includes its weight, so no `fontWeight` is needed.
+Navigation uses the same font through the theme.
+
+## Docker
+
+From the repository root, run `docker compose up --build` to start the whole
+stack. The web client is available at http://localhost:8081 and calls the API
+at http://localhost:8080 from the browser.
+
+The client image builds the static Expo export with Node, then serves `dist/`
+with Nginx. Node is only needed during the build. Local `.env` files are excluded
+from the image build, so the client uses its default local API address.
+
+After changing the frontend, run `docker compose up -d --build web` to rebuild
+and restart it. For development with live reload, keep using `npm run web`.
+Stop that development server before starting the Docker web service: both use
+port 8081.
+
+## API client
+
+Start the FastAPI server first (`docker compose up server` from the repository
+root exposes it on port 8080). The default API address is `http://localhost:8080`.
+Users can change the runtime address from **Server** on the home page. It is
+checked and saved on the device, then used by subsequent API calls, including
+after restarting the app.
+
+For the initial address and API generation, copy `.env.example` to `.env.local`
+and set `EXPO_PUBLIC_API_URL`. Restart Expo after changing this environment
+variable. A device's saved address takes precedence for runtime calls; the
+generator always uses the environment variable. On a physical Android device,
+use your computer's LAN address instead of `localhost`. See
+[Android setup and acceptance checks](../docs/MOBILE.md).
+
+```sh
+npm run api:generate
+```
+
+This reads the server's `/openapi.json` and writes `api/schema.d.ts` using
+`openapi-typescript`. Do not edit that file manually. Regenerate and commit it
+whenever the API contract changes. The generated file is committed so client
+typechecks and builds do not need a running server.
+
+`api/client.ts` configures `openapi-fetch` with those generated types:
+
+```ts
+import { getApi } from '../api/client';
+
+const api = await getApi();
+const { data, error } = await api.GET('/workflows');
+```
+
+Call `getApi()` inside each action: it reads the saved address before creating
+the client, so an address change applies without restarting the app.
+
+Routes, parameters, request bodies and response types come from the server.
+The current backend still returns `501` for unimplemented endpoints. The server
+allows web origins `http://localhost:8081` and `http://127.0.0.1:8081` by default.
+For another web port or a deployed client, set the server's `CORS_ORIGINS` to a
+comma-separated list of exact origins (scheme, hostname and port). Rebuild the
+server after updating its code: `docker compose up -d --build server`.
+
+TypeScript stays on 5.9 because openapi-typescript 7 requires TypeScript 5.
+It is excluded from Expo's version upgrades to preserve that compatibility.
+
+## API errors
+
+Place `ApiErrorNotice` next to the action that failed and pass the server's
+`code`. It reads `apiErrors.messages` in both translation files, falls back to
+a generic message for unknown codes, and never displays the raw server message.
+Pass `onRetry` only when repeating the action is useful and safe, and `retrying`
+while that request runs. Network failures use the client code `network_error`.
+
+```tsx
+<ApiErrorNotice code={getErrorCode(error)} />
+<ApiErrorNotice code="network_error" onRetry={reload} retrying={loading} />
+```
