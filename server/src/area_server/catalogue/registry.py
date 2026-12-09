@@ -1,0 +1,48 @@
+"""In-memory catalogue populated explicitly when the server starts."""
+
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
+from area_server.catalogue.schemas import ConditionOperator
+
+
+@dataclass(frozen=True)
+class ServiceDefinition:
+    id: str
+    name: str
+    description: str
+    auth: Literal["oauth2", "none"]
+
+
+class NodeRegistry:
+    def __init__(self) -> None:
+        self.services: dict[str, ServiceDefinition] = {}
+        self.actions: dict[str, ActionDefinition[Any]] = {}
+        self.reactions: dict[str, ReactionDefinition[Any]] = {}
+        self.conditions: dict[ConditionOperator, ConditionDefinition] = {}
+
+    def register_service(self, service: ServiceDefinition) -> None:
+        if service.id in self.services:
+            raise ValueError(f"Service already registered: {service.id}")
+        self.services[service.id] = service
+
+    def register_node(self, node: ActionDefinition[Any] | ReactionDefinition[Any]) -> None:
+        service_id, separator, name = node.id.partition(".")
+        if not separator or not name:
+            raise ValueError(f"Node id must have the form <service>.<name>: {node.id}")
+        if service_id not in self.services:
+            raise ValueError(f"Unknown service: {service_id}")
+        if node.id in self.actions or node.id in self.reactions:
+            raise ValueError(f"Node already registered: {node.id}")
+        if isinstance(node, ActionDefinition):
+            self.actions[node.id] = node
+        else:
+            self.reactions[node.id] = node
+
+    def register_condition(
+        self, operator: ConditionOperator, condition: ConditionDefinition
+    ) -> None:
+        if operator in self.conditions:
+            raise ValueError(f"Condition already registered: {operator}")
+        self.conditions[operator] = condition
