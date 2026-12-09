@@ -3,13 +3,141 @@
 How to extend the product: services, actions, reactions and workflow nodes.
 For the team workflow (branches, issues, pull requests), see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-> TODO: write the procedure once the engine and node interface exist.
-> It must be reproducible: a trivial node type is added from it during the defense.
+## Node contracts
 
-## Add a service
+The contracts live in `server/src/area_server/catalogue/nodes.py`:
+
+- `ActionDefinition[Params]`: detects events through asynchronous `poll`.
+- `ReactionDefinition[Params]`: performs an operation through asynchronous `execute`.
+- `ConditionDefinition`: evaluates two resolved strings through synchronous `evaluate`.
+
+Each action and reaction defines `id`, `name`, `description`, `params_model` and
+`outputs`. The id is `<service>.<name>` and must be unique across both categories.
+`params_model` is a Pydantic model: `validate_params(values)` validates user input,
+and `to_catalogue()` generates the public description, including its JSON Schema.
+Do not maintain a separate schema or a second list of nodes for `/about.json`.
+
+Declare each published output with `OutputKey(key=..., type=..., description=...)`.
+The supported public output types are `string`, `number` and `boolean`.
+The implementation must return those declared keys and compatible JSON values;
+the contracts do not automatically validate returned outputs.
+
+Credentials come from `NodeContext.access_token`, never from workflow parameters.
+The caller supplies them; the context does not load or refresh credentials itself.
+Never include credentials in outputs or errors. For services without authentication,
+use `NodeContext()`.
+
+## Add a service and a reaction
+
+1. Put the implementation in a module for the service, for example
+   `server/src/area_server/services/<service>.py`. Create that package when adding
+   the first actual service. Keep service-specific code out of the catalogue.
+2. Define its parameters and implement `ReactionDefinition`. Here is a minimal
+   local-only example; it does not send anything to an external service:
+
+   ```python
+   from typing import Any
+
+   from pydantic import BaseModel, ConfigDict, Field
+
+   from area_server.catalogue.nodes import NodeContext, ReactionDefinition
+   from area_server.catalogue.schemas import OutputKey
+
+
+   class EchoParams(BaseModel):
+       model_config = ConfigDict(extra="forbid")
+       message: str = Field(min_length=1)
+
+
+   class Echo(ReactionDefinition[EchoParams]):
+       id = "local.echo"
+       name = "Echo"
+       description = "Return the supplied message."
+       params_model = EchoParams
+
+       def __init__(self) -> None:
+           self.outputs = [
+               OutputKey(key="message", type="string", description="Original message")
+           ]
+
+       async def execute(self, params: EchoParams, context: NodeContext) -> dict[str, Any]:
+           return {"message": params.message}
+   ```
+
+   `execute` receives an already validated `EchoParams`, not a raw dictionary.
+   Key paths such as `{{ trigger.title }}` must be resolved by the caller before
+   validation and execution. Raise an exception on failure; do not report a
+   failed operation as a successful output. Network calls must have timeouts.
+
+3. Import the implementation in `catalogue/registry.py` and register it in
+   `create_registry()` before `return registry`:
+
+   ```python
+   registry.register_service(
+       ServiceDefinition("local", "Local", "Local operations", "none")
+   )
+   registry.register_node(Echo())
+   ```
+
+   Register a service once, before its nodes. Use `auth="oauth2"` for services
+   requiring OAuth2. Registration rejects unknown services and duplicate ids.
+   The registry is created once per application startup in `main.py`.
+
+4. Start the server and inspect `GET /about.json` (public, no token). The service
+   appears with `local.echo` under `reactions`, its required `message` parameter
+   and declared output. No change to the route or workflow graph is needed.
 
 ## Add an action
 
-## Add a reaction
+Follow the same metadata, parameter and registration steps, but subclass
+`ActionDefinition[YourParams]` and implement:
 
-## Add a workflow node type
+```python
+async def poll(
+    self, params: YourParams, context: NodeContext, cursor: Mapping[str, Any] | None
+) -> EventBatch:
+    ...
+```
+
+`Mapping` comes from `collections.abc`; `Event` and `EventBatch` come from
+`catalogue.nodes`. Polling is the initial detection contract:
+
+- `cursor is None`: establish a baseline without returning existing events.
+  Cover all pages, not only the first page.
+- Otherwise, return new events and the next cursor. Each `Event` carries a stable
+  service event `id` and an `output` dictionary matching the declared outputs.
+- Return JSON-serializable cursor state. Do not write to the database or start runs
+  inside `poll`. The future hook runner owns deduplication, persistence and scheduling,
+  and saves the cursor only after processing all events.
+
+Register the instance with `register_node`; it appears under `actions` automatically.
+Webhook delivery is not implemented by this polling contract.
+
+## Conditions and verification
+
+Conditions are keyed by `ConditionOperator`, rather than service node ids. The
+current operators are `equals`, `not_equals`, `contains` and `not_contains`, implemented
+by `Comparison` and registered at startup. They compare strings case-sensitively.
+The caller resolves both operands first. To add an operator, update the literal in
+`catalogue/schemas.py`, its evaluation in `catalogue/conditions.py`, and the tests.
+No registry or route change is needed for these built-in comparisons.
+
+For each new action or reaction, test valid and invalid parameters, outputs and
+failure propagation. Mock external calls; exercise the implementation through
+the registry. Check that the generated parameter schema and outputs appear in
+`/about.json`. `server/tests/test_node_registry.py` demonstrates this with test-only
+nodes; no example service is enabled in the application.
+
+Run the server checks from `server/`:
+
+```sh
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy src tests
+uv run pytest
+```
+
+The complete test suite requires Docker for database tests. The catalogue does not
+execute workflows: engine execution, hook scheduling and real service integrations
+are separate issues. Adding a node should touch its implementation, registration
+and tests, without changing the engine or the `/about.json` route.

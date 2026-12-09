@@ -1,4 +1,6 @@
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
@@ -7,12 +9,20 @@ from fastapi.openapi.utils import get_openapi
 
 from area_server import errors
 from area_server.auth.router import router as auth_router
+from area_server.catalogue.registry import create_registry
 from area_server.catalogue.router import router as catalogue_router
 from area_server.connections.router import router as connections_router
 from area_server.runs.router import router as runs_router
 from area_server.workflows.router import router as workflows_router
 
-app = FastAPI(title="AREA API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.node_registry = create_registry()
+    yield
+
+
+app = FastAPI(title="AREA API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

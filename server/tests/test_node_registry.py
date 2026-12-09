@@ -1,17 +1,21 @@
+import asyncio
 from collections.abc import Mapping
 from typing import Any
 
 import pytest
-from pydantic import BaseModel
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ValidationError
 
 from area_server.catalogue.nodes import (
     ActionDefinition,
+    Event,
     EventBatch,
     NodeContext,
     ReactionDefinition,
 )
 from area_server.catalogue.registry import NodeRegistry, ServiceDefinition
-from area_server.catalogue.schemas import OutputKey
+from area_server.catalogue.schemas import About, OutputKey
+from area_server.main import app
 
 
 class Params(BaseModel):
@@ -25,12 +29,13 @@ class DummyAction(ActionDefinition[Params]):
     params_model = Params
 
     def __init__(self) -> None:
-        self.outputs: list[OutputKey] = []
+        self.outputs = [OutputKey(key="message", type="string", description="Event message")]
 
     async def poll(
         self, params: Params, context: NodeContext, cursor: Mapping[str, Any] | None
     ) -> EventBatch:
-        return EventBatch(events=[], cursor={})
+        events = [] if cursor is None else [Event(id="event-1", output={"message": params.message})]
+        return EventBatch(events=events, cursor={"after": "event-1"})
 
 
 class DummyReaction(ReactionDefinition[Params]):
@@ -40,10 +45,10 @@ class DummyReaction(ReactionDefinition[Params]):
     params_model = Params
 
     def __init__(self) -> None:
-        self.outputs: list[OutputKey] = []
+        self.outputs = [OutputKey(key="message", type="string", description="Sent message")]
 
     async def execute(self, params: Params, context: NodeContext) -> dict[str, Any]:
-        return {}
+        return {"message": params.message}
 
 
 class Equals:
@@ -123,3 +128,121 @@ def test_registries_are_independent(registry: NodeRegistry) -> None:
     registry.register_node(DummyAction())
     assert not other.services
     assert not other.actions
+
+
+@pytest.mark.parametrize("node_type", [DummyAction, DummyReaction])
+@pytest.mark.parametrize("values", [{}, {"message": None}, {"message": 123}])
+def test_invalid_params_are_rejected(
+    node_type: type[DummyAction] | type[DummyReaction], values: dict[str, Any]
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        node_type().validate_params(values)
+    assert error.value.errors()[0]["loc"] == ("message",)
+
+
+def test_reaction_executes_with_validated_params_through_registry(registry: NodeRegistry) -> None:
+    registry.register_node(DummyReaction())
+    reaction = registry.reactions["dummy.send"]
+    params = reaction.validate_params({"message": "Hello"})
+
+    result = asyncio.run(reaction.execute(params, NodeContext()))
+
+    assert isinstance(params, Params)
+    assert result == {"message": "Hello"}
+    assert set(result) == {output.key for output in reaction.outputs}
+
+
+def test_action_initializes_then_polls_through_registry(registry: NodeRegistry) -> None:
+    registry.register_node(DummyAction())
+    action = registry.actions["dummy.event"]
+    params = action.validate_params({"message": "New event"})
+
+    baseline = asyncio.run(action.poll(params, NodeContext(), None))
+    batch = asyncio.run(action.poll(params, NodeContext(), baseline.cursor))
+
+    assert baseline.events == []
+    assert batch.events == [Event(id="event-1", output={"message": "New event"})]
+    assert batch.cursor == {"after": "event-1"}
+    assert set(batch.events[0].output) == {output.key for output in action.outputs}
+
+
+def test_reaction_failure_reaches_the_caller(registry: NodeRegistry) -> None:
+    class FailingReaction(DummyReaction):
+        async def execute(self, params: Params, context: NodeContext) -> dict[str, Any]:
+            raise RuntimeError("Service unavailable")
+
+    registry.register_node(FailingReaction())
+    reaction = registry.reactions["dummy.send"]
+    params = reaction.validate_params({"message": "Hello"})
+
+    with pytest.raises(RuntimeError, match="Service unavailable"):
+        asyncio.run(reaction.execute(params, NodeContext()))
+
+
+def test_about_is_public_and_lists_only_available_features() -> None:
+    with TestClient(app) as client:
+        response = client.get("/about.json")
+
+    assert response.status_code == 200
+    about = About.model_validate(response.json())
+    assert about.version == 1
+    assert about.services == []
+    assert about.oidc_providers == []
+    assert about.condition_operators == ["equals", "not_equals", "contains", "not_contains"]
+
+
+def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
+    with TestClient(app) as client:
+        registry: NodeRegistry = app.state.node_registry
+        registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
+        registry.register_service(ServiceDefinition("other", "Other", "Empty service", "oauth2"))
+        action, reaction = DummyAction(), DummyReaction()
+        action.outputs = [OutputKey(key="title", type="string", description="Event title")]
+        registry.register_node(action)
+        registry.register_node(reaction)
+        response = client.get("/about.json")
+
+    assert response.status_code == 200
+    about = About.model_validate(response.json())
+    service, other = about.services
+    assert service.id == "dummy"
+    assert service.actions == [action.to_catalogue()]
+    assert service.reactions == [reaction.to_catalogue()]
+    assert service.actions[0].params["required"] == ["message"]
+    assert service.actions[0].params["properties"]["message"]["type"] == "string"
+    assert service.actions[0].outputs[0].key == "title"
+    assert other.actions == []
+    assert other.reactions == []
+    assert "access_token" not in response.text
+
+
+def test_startup_creates_a_fresh_registry() -> None:
+    with TestClient(app):
+        first: NodeRegistry = app.state.node_registry
+        first.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
+
+    with TestClient(app) as client:
+        assert app.state.node_registry is not first
+        assert client.get("/about.json").json()["services"] == []
+
+
+@pytest.mark.parametrize(
+    ("operator", "left", "right", "expected"),
+    [
+        ("equals", "bug", "bug", True),
+        ("equals", "Bug", "bug", False),
+        ("not_equals", "bug", "bug", False),
+        ("not_equals", "feature", "bug", True),
+        ("contains", "a bug report", "bug", True),
+        ("contains", "feature", "bug", False),
+        ("not_contains", "a bug report", "bug", False),
+        ("not_contains", "feature", "bug", True),
+    ],
+)
+def test_advertised_conditions_can_be_evaluated(
+    operator: str, left: str, right: str, expected: bool
+) -> None:
+    with TestClient(app):
+        registry: NodeRegistry = app.state.node_registry
+        conditions = {str(key): value for key, value in registry.conditions.items()}
+        assert conditions[operator].evaluate(left, right) is expected

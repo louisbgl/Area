@@ -27,6 +27,6 @@ def test_missing_token_is_401() -> None:
 
 
 def test_stub_is_501_problem() -> None:
-    response = client.get("/about.json")
+    response = client.get("/auth/oidc/google/callback", params={"state": "test"})
     assert response.status_code == 501
     assert response.json()["code"] == "not_implemented"

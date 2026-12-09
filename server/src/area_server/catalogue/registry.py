@@ -1,8 +1,9 @@
 """In-memory catalogue populated explicitly when the server starts."""
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
+from area_server.catalogue.conditions import Comparison
 from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
 from area_server.catalogue.schemas import ConditionOperator
 
@@ -46,3 +47,11 @@ class NodeRegistry:
         if operator in self.conditions:
             raise ValueError(f"Condition already registered: {operator}")
         self.conditions[operator] = condition
+
+
+def create_registry() -> NodeRegistry:
+    registry = NodeRegistry()
+    for operator in get_args(ConditionOperator):
+        registry.register_condition(operator, Comparison(operator))
+    # Register actual services and their nodes here as they are implemented.
+    return registry
