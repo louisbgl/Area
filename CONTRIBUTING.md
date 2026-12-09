@@ -6,7 +6,7 @@ To extend the product (services, actions, reactions, workflow nodes), see [HOWTO
 ## Local setup
 
 1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (`openssl rand -hex 24`). Use the same password in `DATABASE_URL`.
-2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`.
+2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`. Emails sent by the server land in Mailpit: <http://localhost:8025>.
 
 The database port is not published. To reach it from your machine (to run Alembic or the server outside Docker), create a `compose.override.yml`. Compose loads it automatically, and git ignores it:
 
