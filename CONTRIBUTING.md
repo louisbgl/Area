@@ -54,6 +54,12 @@ The migration test fails if the models and the migrations don't match.
 
 Branch names use the same types as commits: `feat/timer-action`, `fix/oauth-callback`, `docs/adr-queue`.
 
+Create the branch from the issue, so it is linked to it: **Development → Create a branch** on the issue page (source: `dev`), or:
+
+```sh
+gh issue develop <number> --base dev --name <type>/<short-description> --checkout
+```
+
 Never push directly to `main` or `dev`: both require a pull request.
 
 ## Issues
@@ -94,6 +100,20 @@ Pull requests are squashed into `dev`, so **the PR title becomes the commit mess
 | --- | --- | --- |
 | `dev` | 0 (review still requested) | Squash |
 | `main` | 1, from a code owner | Merge commit |
+
+## Board
+
+The `Board` workflow moves the issue's card on the [project board](https://github.com/users/louisbgl/projects/3), forward only:
+
+| When | Card moves to |
+| --- | --- |
+| A branch is created from the issue | `In progress` |
+| A draft PR into `dev` says `Closes #N` | `In progress` |
+| A ready PR into `dev` says `Closes #N` | `In review` |
+| That PR is merged into `dev` | `On dev` |
+| The release PR to `main` closes the issue | `Done` |
+
+`Backlog` → `Todo` stays manual. A branch linked to an issue after it was created moves the card only when its PR is opened.
 
 ## Releases
 
