@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import os
 from logging.config import fileConfig
 
@@ -8,6 +9,10 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from area_server.db import Base
+
+# Autogenerate only sees the tables of models that were imported
+for feature in ("auth", "connections", "hooks", "runs", "workflows"):
+    importlib.import_module(f"area_server.{feature}.models")
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

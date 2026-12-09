@@ -25,6 +25,8 @@ From `server/`. The tests need Docker running: the migration test starts its own
 uv run ruff format --check . && uv run ruff check . && uv run mypy src tests && uv run pytest
 ```
 
+The same checks run on every pull request (`Server` workflow), plus a Docker build and a CodeQL security scan. A red check means the PR can't be merged.
+
 ### Database migrations
 
 Every schema change is a migration file in `server/src/area_server/migrations/versions/`. Never change the database by hand.
