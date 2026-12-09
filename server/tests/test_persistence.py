@@ -1,19 +1,15 @@
 """The database itself refuses impossible states, and deleting a user cleans up after them."""
 
 import asyncio
-from collections.abc import Callable, Coroutine, Iterator
+from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 from uuid import uuid7
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from testcontainers.community.postgres import PostgresContainer
 
 from area_server.auth.models import AuthSession, EmailConfirmation, User
 from area_server.connections.models import Connection, OAuthState
@@ -22,19 +18,7 @@ from area_server.hooks.models import HookState, SeenEvent
 from area_server.runs.models import Run, RunStep
 from area_server.workflows.models import Workflow
 
-ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 LATER = datetime.now(UTC) + timedelta(hours=1)
-
-
-@pytest.fixture(scope="module")
-def db_url() -> Iterator[str]:
-    """A fresh Postgres, migrated with the real migrations (not `create_all`)."""
-    with PostgresContainer("postgres:17", driver="asyncpg") as pg:
-        url = pg.get_connection_url()
-        with pytest.MonkeyPatch.context() as mp:
-            mp.setenv("DATABASE_URL", url)
-            command.upgrade(Config(ALEMBIC_INI), "head")
-        yield url
 
 
 def run_in_db(url: str, scenario: Callable[[AsyncSession], Coroutine[Any, Any, None]]) -> None:
