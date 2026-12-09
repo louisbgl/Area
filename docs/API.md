@@ -44,6 +44,19 @@ Web and mobile use the same mechanism. Mobile keeps both tokens in secure storag
 
 We use the email as the username. It is needed for confirmation anyway.
 
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| Passwords are hashed with argon2id, and need at least 12 characters. | Argon2id is slow on purpose and needs memory, so a stolen hash is costly to crack. | A fast hash (SHA-256) is cracked in hours on a GPU, and a short password falls even with argon2id. |
+| Emails are lowercased before they are saved or looked up. | `Alice@x.com` and `alice@x.com` are the same person. | The same person gets two accounts, and logging in depends on the case they type. |
+| The email links to `<CONFIRM_URL>?token=...`, a page of the web client that calls `POST /auth/confirm`. | Links in emails are opened with `GET`. Confirming changes data, so it stays a `POST`. | A `GET` that confirms would be triggered by mail scanners that open every link. |
+| The confirmation token works once, for 24 hours. | A token leaked later (old email, shared inbox) can't be used. | Anyone who finds the email confirms the account. |
+| The email is sent before the account is saved. If it can't be sent: `503 email_unavailable`, and nothing is saved. | The user can try again with the same email. | The account exists with no way to confirm it, and the email stays taken. |
+| Login checks the password before checking the confirmation. Wrong password and unknown email give the same `401 invalid_credentials`, after the same amount of work. | Login doesn't tell who has an account. | Anyone can test which emails are registered. Register's `409 email_taken` still tells, which we accept: hiding it means sending emails instead of answering. |
+
+**Known limit:** an expired confirmation can't be sent again yet. The account stays unconfirmed and its email taken.
+
+Locally, every email goes to Mailpit: <http://localhost:8025>.
+
 ### OIDC login and service connection (same pattern)
 
 The provider always redirects to **the server**, never to a client. The server exchanges the code and keeps the secrets, then sends the browser back to the client.
@@ -217,6 +230,7 @@ Every 4xx/5xx response has this body, with `Content-Type: application/problem+js
 | `invalid_credentials` | 401 | Wrong email or password. |
 | `account_not_confirmed` | 403 | Login before confirming the email. |
 | `email_taken` | 409 | Register with an email already used. |
+| `email_unavailable` | 503 | The confirmation email could not be sent. Nothing was saved, try again. |
 | `invalid_token` | 400 / 401 | Bad confirmation or refresh token. |
 | `redirect_uri_not_allowed` | 400 | `redirect_uri` not in the allow list. |
 | `not_found` | 404 | Unknown resource, or one the user doesn't own. |
