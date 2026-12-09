@@ -19,4 +19,4 @@ class Comparison:
             case "not_contains":
                 return right not in left
             case _:
-                assert_never(self.operator)
+                return assert_never(self.operator)

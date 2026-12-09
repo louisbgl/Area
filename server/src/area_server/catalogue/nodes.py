@@ -60,7 +60,6 @@ class ActionDefinition[Params: BaseModel](NodeDefinition[Params]):
         A missing cursor means initialization: establish a baseline without
         emitting existing events. Polling is the initial detection contract.
         """
-        ...
 
 
 class ReactionDefinition[Params: BaseModel](NodeDefinition[Params]):
@@ -70,10 +69,8 @@ class ReactionDefinition[Params: BaseModel](NodeDefinition[Params]):
 
         The caller resolves key paths before validating and executing parameters.
         """
-        ...
 
 
 class ConditionDefinition(Protocol):
     def evaluate(self, left: str, right: str) -> bool:
         """Evaluate resolved operands; the registry will key conditions by operator."""
-        ...
