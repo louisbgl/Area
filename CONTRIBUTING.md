@@ -27,6 +27,10 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy src tests && 
 
 The same checks run on every pull request (`Server` workflow), plus a Docker build and a CodeQL security scan. A red check means the PR can't be merged.
 
+### Manual API testing
+
+Open `bruno/` in [Bruno](https://www.usebruno.com) to run the API flows by hand. Setup and conventions: [bruno/README.md](bruno/README.md).
+
 ### Database migrations
 
 Every schema change is a migration file in `server/src/area_server/migrations/versions/`. Never change the database by hand.

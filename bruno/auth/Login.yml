@@ -1,0 +1,27 @@
+info:
+  name: Login
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/login"
+  body:
+    type: json
+    data: '{ "email": "{{email}}", "password": "{{password}}" }'
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("accessToken", res.getBody().access_token);
+        bru.setVar("refreshToken", res.getBody().refresh_token);
+    - type: tests
+      code: test("logged in", () => expect(res.getStatus()).to.equal(200));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

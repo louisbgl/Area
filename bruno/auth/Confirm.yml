@@ -1,0 +1,23 @@
+info:
+  name: Confirm
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/confirm"
+  body:
+    type: json
+    data: '{ "token": "{{confirmToken}}" }'
+
+runtime:
+  scripts:
+    - type: tests
+      code: test("confirmed", () => expect(res.getStatus()).to.equal(204));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
