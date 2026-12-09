@@ -1,4 +1,10 @@
 services:
+  web:
+    build: ./client
+    ports:
+      - "8081:80"
+    restart: unless-stopped
+
   db:
     image: postgres:17
     environment:
@@ -19,6 +25,7 @@ services:
     ports:
       - "8080:8000"
     environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
       DATABASE_URL: postgresql+asyncpg://area:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/area
     depends_on:
       db:
