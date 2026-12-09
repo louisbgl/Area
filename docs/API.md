@@ -109,6 +109,17 @@ Public. Clients build the service list and the builder forms from it. Nothing is
 - `version` is bumped on any breaking change to this shape. Adding a service or node is not a breaking change.
 - Generated from the node registry, so a new node shows up without editing this endpoint.
 
+The server creates its registry at startup in `catalogue/registry.py` (`create_registry`).
+Register each service's metadata with `register_service`, then its action and reaction
+instances with `register_node`. Node ids start with the registered service id followed
+by a dot. Each node supplies a Pydantic `params_model`; its JSON Schema is generated
+by `to_catalogue`, rather than maintained separately. Duplicate ids are refused.
+Conditions are registered by their operator, with case-sensitive string comparisons.
+
+Until actual services and OIDC providers are implemented, their lists are empty;
+the catalogue does not advertise example integrations. The four condition operators
+are registered at startup and can already be evaluated independently of the engine.
+
 ## Workflows
 
 ### Document shape
