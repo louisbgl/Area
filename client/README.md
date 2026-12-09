@@ -77,6 +77,21 @@ Manrope is bundled locally with `@expo-google-fonts/manrope` and loaded by
 text styles; each name already includes its weight, so no `fontWeight` is needed.
 Navigation uses the same font through the theme.
 
+## Docker
+
+From the repository root, run `docker compose up --build` to start the whole
+stack. The web client is available at http://localhost:8081 and calls the API
+at http://localhost:8080 from the browser.
+
+The client image builds the static Expo export with Node, then serves `dist/`
+with Nginx. Node is only needed during the build. Local `.env` files are excluded
+from the image build, so the client uses its default local API address.
+
+After changing the frontend, run `docker compose up -d --build web` to rebuild
+and restart it. For development with live reload, keep using `npm run web`.
+Stop that development server before starting the Docker web service: both use
+port 8081.
+
 ## API client
 
 Start the FastAPI server first (`docker compose up server` from the repository
