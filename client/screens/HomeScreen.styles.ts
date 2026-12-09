@@ -21,5 +21,11 @@ export function createStyles(colors: Theme['colors']) {
       color: colors.text,
       fontFamily: fonts.regular,
     },
+    link: {
+      color: colors.primary,
+      fontFamily: fonts.medium,
+      padding: 12,
+      textDecorationLine: 'underline',
+    },
   });
 }
