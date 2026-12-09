@@ -9,6 +9,7 @@
     "build": "expo export --platform web",
     "api:generate": "node --env-file-if-exists=.env.local scripts/generate-api.mjs",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
     "android": "expo start --android",
     "android:run": "expo run:android",
     "test:server": "node --experimental-strip-types --test server/connection.test.mjs"
@@ -49,6 +50,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "openapi-typescript": "^7.13.0",
     "typescript": "~5.9.3"
   }
