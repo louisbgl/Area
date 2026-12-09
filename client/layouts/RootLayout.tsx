@@ -41,7 +41,7 @@ export default function RootLayout() {
     if (!ready) return;
     if (typeof document !== 'undefined') {
       document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = theme.colors.background;
+      document.documentElement.style.setProperty('--area-background', theme.colors.background);
     }
     void SystemUI.setBackgroundColorAsync(theme.colors.background);
   }, [ready, theme]);
