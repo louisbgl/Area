@@ -1,0 +1,31 @@
+name: CodeQL
+
+# Security analysis. Findings show on the PR and in the Security tab.
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  schedule:
+    - cron: "0 6 * * 1" # new queries can find old bugs
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, actions]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

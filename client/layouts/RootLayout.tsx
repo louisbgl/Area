@@ -28,8 +28,8 @@ export default function RootLayout() {
   const { theme, toggleTheme, ready } = useAppTheme();
 
   useEffect(() => {
-    if (fontsLoaded || fontError) void SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
+    if (ready && (fontsLoaded || fontError)) void SplashScreen.hideAsync();
+  }, [ready, fontsLoaded, fontError]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -38,13 +38,15 @@ export default function RootLayout() {
   }, [i18n.resolvedLanguage]);
 
   useEffect(() => {
+    if (!ready) return;
     if (typeof document !== 'undefined') {
       document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light';
+      document.documentElement.style.backgroundColor = theme.colors.background;
     }
     void SystemUI.setBackgroundColorAsync(theme.colors.background);
-  }, [theme]);
+  }, [ready, theme]);
 
-  if (!fontsLoaded && !fontError) return null;
+  if (!ready || (!fontsLoaded && !fontError)) return null;
 
   return (
     <ThemeProvider value={theme}>
