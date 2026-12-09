@@ -175,6 +175,35 @@ Validation errors come back as `422`. `errors[].loc` points to the field, for ex
 
 Inside the server, this document is turned into a graph (nodes + edges) right after validation. The engine and the key path checks only read that graph, so a future format (nested conditions, merging branches) won't need a new engine. See [ADR 0005](adr/0005-workflow-graph.md).
 
+### Runtime key path substitution
+
+`workflows/substitution.py` provides `substitute_params(params, outputs)`. The caller
+supplies the step's parameters and outputs indexed by node id, for example
+`{"trigger": {"title": "Login broken"}}`. It returns a new parameter dictionary;
+neither input is modified. Resolve references before validating the node's parameters
+and executing it. This helper is available now; engine integration belongs to #35.
+
+- `"New issue: {{ trigger.title }}"` becomes `"New issue: Login broken"`.
+- References use `{{ node.key }}`, with optional whitespace around the path.
+  Node ids follow the workflow id format; output keys use ASCII identifiers
+  (`[A-Za-z_][A-Za-z0-9_]*`). Keys are direct dictionary entries, not attribute access
+  or nested traversal.
+- Substituted values are always text, even when the whole parameter is a reference.
+  Numbers use JSON formatting, booleans become `true` or `false`. Literal numeric
+  and boolean parameters retain their types.
+- **Missing node, missing key or null value:** raise `ValueError` identifying the
+  path. The engine must fail the step and run without invoking the reaction;
+  never substitute an empty string or silently skip the step. An existing empty
+  string, zero or `false` is a valid value. Non-scalar or non-finite values are refused.
+- Substitution runs once. Inserted values are literal text, including `{{ ... }}`,
+  backslashes or code-looking content. No evaluation, filters or expressions.
+- Complete `{{ ... }}` placeholders with invalid syntax raise `ValueError`.
+  Incomplete delimiters remain literal text. Save-time checks of declared outputs
+  and allowed predecessor nodes remain the responsibility of #26.
+
+The same helper can resolve a condition's `left` and `right` operands before
+evaluation so the missing-value rule stays identical across all nodes.
+
 ### Decisions to confirm as a team
 
 - **Empty branch is valid** (`"else": []` above). It means "do nothing". It's the natural way to say "only when X". *Proposed, not decided.*
