@@ -40,10 +40,22 @@ From what we already know. No trial run.
 
 ### Board
 
-Columns: `Backlog` → `Todo` → `In progress` → `In review` → `Done`, plus a `Blocked` column.
+Columns: `Backlog` → `Todo` → `In progress` → `In review` → `On dev` → `Done`.
 
 - **WIP limit**: 2 tasks `In progress` per person. Full? Help unblock or review before starting something new.
-- **Blocked**: say why in a comment and who/what we're waiting on.
+- **Blocked**: add the `status: blocked` label, say why in a comment and who/what we're waiting on.
+
+Cards move by themselves from `In progress` on (`Board` workflow and the project's built-in workflows):
+
+| When | Card moves to |
+| --- | --- |
+| A branch is created from the issue | `In progress` |
+| A draft PR into `dev` says `Closes #N` | `In progress` |
+| A ready PR into `dev` says `Closes #N` | `In review` |
+| That PR is merged into `dev` | `On dev` |
+| The release PR to `main` closes the issue | `Done` |
+
+Cards only move forward. `Backlog` → `Todo` stays manual: it's a planning choice.
 
 ### Fields on each task
 
@@ -68,7 +80,7 @@ Columns: `Backlog` → `Todo` → `In progress` → `In review` → `Done`, plus
 
 **Good:**
 
-- Board, code and reviews live in one place. A merged PR moves its task to `Done`.
+- Board, code and reviews live in one place. A merged PR moves its task to `On dev`, the release moves it to `Done`.
 - The timeline view gives us a schedule without a separate Gantt tool.
 
 **Bad (accepted):**
