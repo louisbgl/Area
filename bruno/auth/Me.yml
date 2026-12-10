@@ -1,0 +1,23 @@
+info:
+  name: Me
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("logged in", () => expect(res.getStatus()).to.equal(200));
+        test("same user", () => expect(res.getBody().email).to.equal(bru.getVar("email")));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
