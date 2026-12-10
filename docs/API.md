@@ -36,6 +36,16 @@ We use **opaque tokens**: random strings, stored hashed in Postgres. We don't us
 
 Web and mobile use the same mechanism. Mobile keeps both tokens in secure storage.
 
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| The access token lasts 15 minutes, the refresh token 30 days. Each refresh restarts the 30 days. | A stolen access token is useless quickly. Someone who uses the app at least once a month never has to log in again. | A long access token stays usable long after it leaks. A fixed 30 days logs out active users. |
+| A refresh overwrites the stored hashes. The old pair stops working at once. | One `UPDATE`: two refreshes with the same token can't both win. | Both old and new refresh tokens would work, and a stolen one would never die. |
+| We don't detect the reuse of a rotated refresh token. | Detecting it means keeping every old hash and revoking the whole session family. More tables and code for the MVP. | If someone steals a refresh token and refreshes first, they keep the session and the user is logged out. Nothing warns anyone. |
+| `POST /auth/logout` deletes only the session of the token it gets. | Logging out of the web doesn't log out the phone. | Logging out anywhere would log out everywhere. |
+| A missing, unknown or expired access token gives `401 unauthenticated`. A bad refresh token gives `401 invalid_token`. | Clients refresh on `unauthenticated`, and send the user to login on `invalid_token`. | A client that can't tell them apart loops on refresh, or logs the user out for nothing. |
+
+**Known limits:** a stolen session can only be ended with its own tokens: there is no "log out everywhere" yet. Expired sessions stay in `auth_sessions`: nothing deletes them yet.
+
 ### Local account
 
 1. `POST /auth/register` with `{email, password}`. Returns `201` and sends a confirmation email. `409 email_taken` if the email is already used.
@@ -43,6 +53,19 @@ Web and mobile use the same mechanism. Mobile keeps both tokens in secure storag
 3. `POST /auth/login`. Returns `403 account_not_confirmed` until step 2 is done.
 
 We use the email as the username. It is needed for confirmation anyway.
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| Passwords are hashed with argon2id, and need at least 12 characters. | Argon2id is slow on purpose and needs memory, so a stolen hash is costly to crack. | A fast hash (SHA-256) is cracked in hours on a GPU, and a short password falls even with argon2id. |
+| Emails are lowercased before they are saved or looked up. | `Alice@x.com` and `alice@x.com` are the same person. | The same person gets two accounts, and logging in depends on the case they type. |
+| The email links to `<CONFIRM_URL>?token=...`, a page of the web client that calls `POST /auth/confirm`. | Links in emails are opened with `GET`. Confirming changes data, so it stays a `POST`. | A `GET` that confirms would be triggered by mail scanners that open every link. |
+| The confirmation token works once, for 24 hours. | A token leaked later (old email, shared inbox) can't be used. | Anyone who finds the email confirms the account. |
+| The email is sent before the account is saved. If it can't be sent: `503 email_unavailable`, and nothing is saved. | The user can try again with the same email. | The account exists with no way to confirm it, and the email stays taken. |
+| Login checks the password before checking the confirmation. Wrong password and unknown email give the same `401 invalid_credentials`, after the same amount of work. | Login doesn't tell who has an account. | Anyone can test which emails are registered. Register's `409 email_taken` still tells, which we accept: hiding it means sending emails instead of answering. |
+
+**Known limit:** an expired confirmation can't be sent again yet. The account stays unconfirmed and its email taken.
+
+Locally, every email goes to Mailpit: <http://localhost:8025>.
 
 ### OIDC login and service connection (same pattern)
 
@@ -109,6 +132,17 @@ Public. Clients build the service list and the builder forms from it. Nothing is
 - `version` is bumped on any breaking change to this shape. Adding a service or node is not a breaking change.
 - Generated from the node registry, so a new node shows up without editing this endpoint.
 
+The server creates its registry at startup in `catalogue/registry.py` (`create_registry`).
+Register each service's metadata with `register_service`, then its action and reaction
+instances with `register_node`. Node ids start with the registered service id followed
+by a dot. Each node supplies a Pydantic `params_model`; its JSON Schema is generated
+by `to_catalogue`, rather than maintained separately. Duplicate ids are refused.
+Conditions are registered by their operator, with case-sensitive string comparisons.
+
+Until actual services and OIDC providers are implemented, their lists are empty;
+the catalogue does not advertise example integrations. The four condition operators
+are registered at startup and can already be evaluated independently of the engine.
+
 ## Workflows
 
 ### Document shape
@@ -164,6 +198,35 @@ Validation errors come back as `422`. `errors[].loc` points to the field, for ex
 
 Inside the server, this document is turned into a graph (nodes + edges) right after validation. The engine and the key path checks only read that graph, so a future format (nested conditions, merging branches) won't need a new engine. See [ADR 0005](adr/0005-workflow-graph.md).
 
+### Runtime key path substitution
+
+`workflows/substitution.py` provides `substitute_params(params, outputs)`. The caller
+supplies the step's parameters and outputs indexed by node id, for example
+`{"trigger": {"title": "Login broken"}}`. It returns a new parameter dictionary;
+neither input is modified. Resolve references before validating the node's parameters
+and executing it. This helper is available now; engine integration belongs to #35.
+
+- `"New issue: {{ trigger.title }}"` becomes `"New issue: Login broken"`.
+- References use `{{ node.key }}`, with optional whitespace around the path.
+  Node ids follow the workflow id format; output keys use ASCII identifiers
+  (`[A-Za-z_][A-Za-z0-9_]*`). Keys are direct dictionary entries, not attribute access
+  or nested traversal.
+- Substituted values are always text, even when the whole parameter is a reference.
+  Numbers use JSON formatting, booleans become `true` or `false`. Literal numeric
+  and boolean parameters retain their types.
+- **Missing node, missing key or null value:** raise `ValueError` identifying the
+  path. The engine must fail the step and run without invoking the reaction;
+  never substitute an empty string or silently skip the step. An existing empty
+  string, zero or `false` is a valid value. Non-scalar or non-finite values are refused.
+- Substitution runs once. Inserted values are literal text, including `{{ ... }}`,
+  backslashes or code-looking content. No evaluation, filters or expressions.
+- Complete `{{ ... }}` placeholders with invalid syntax raise `ValueError`.
+  Incomplete delimiters remain literal text. Save-time checks of declared outputs
+  and allowed predecessor nodes remain the responsibility of #26.
+
+The same helper can resolve a condition's `left` and `right` operands before
+evaluation so the missing-value rule stays identical across all nodes.
+
 ### Decisions to confirm as a team
 
 - **Empty branch is valid** (`"else": []` above). It means "do nothing". It's the natural way to say "only when X". *Proposed, not decided.*
@@ -217,6 +280,7 @@ Every 4xx/5xx response has this body, with `Content-Type: application/problem+js
 | `invalid_credentials` | 401 | Wrong email or password. |
 | `account_not_confirmed` | 403 | Login before confirming the email. |
 | `email_taken` | 409 | Register with an email already used. |
+| `email_unavailable` | 503 | The confirmation email could not be sent. Nothing was saved, try again. |
 | `invalid_token` | 400 / 401 | Bad confirmation or refresh token. |
 | `redirect_uri_not_allowed` | 400 | `redirect_uri` not in the allow list. |
 | `not_found` | 404 | Unknown resource, or one the user doesn't own. |

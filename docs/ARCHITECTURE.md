@@ -47,6 +47,10 @@ flowchart LR
 - No fixed max of reactions (the demo needs 4+).
 - Checked **when saved**: structure, and every key path points to a key the earlier node declares.
 - Key paths only **replace data**, never run user code.
+- At runtime, `workflows/substitution.py` resolves references once, before parameter
+  validation and execution. Missing nodes, keys or null values fail the step and run;
+  the reaction must not be called. Inserted text is never evaluated or substituted
+  again. See [runtime substitution](API.md#runtime-key-path-substitution).
 
 ## Decisions still open
 
@@ -55,7 +59,6 @@ These need an answer (and a line in the docs) before or during the MVP:
 | Question | Why it matters |
 | --- | --- |
 | Is an empty branch valid? | Subject leaves it to us. |
-| What happens when a key path value is missing at runtime? (fail the run / empty string / skip node) | Must be the same everywhere and documented. |
 | What happens when a reaction fails halfway? Does the run stop? | Our "failure semantics" doc. |
 | How each action identifies an event (issue id, message id, file id + version...) | Core of "never fire twice". |
 | Hooks inside the server process, or a separate worker? | Simple first, but `ENG-ASYNC` would force a worker. |

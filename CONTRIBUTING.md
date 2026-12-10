@@ -6,7 +6,7 @@ To extend the product (services, actions, reactions, workflow nodes), see [HOWTO
 ## Local setup
 
 1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (`openssl rand -hex 24`). Use the same password in `DATABASE_URL`.
-2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`.
+2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`. Emails sent by the server land in Mailpit: <http://localhost:8025>.
 
 The database port is not published. To reach it from your machine (to run Alembic or the server outside Docker), create a `compose.override.yml`. Compose loads it automatically, and git ignores it:
 
@@ -26,6 +26,10 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy src tests && 
 ```
 
 The same checks run on every pull request (`Server` workflow), plus a Docker build and a CodeQL security scan. A red check means the PR can't be merged.
+
+### Manual API testing
+
+Open `bruno/` in [Bruno](https://www.usebruno.com) to run the API flows by hand. Setup and conventions: [bruno/README.md](bruno/README.md).
 
 ### Database migrations
 
@@ -53,6 +57,12 @@ The migration test fails if the models and the migrations don't match.
 | `<type>/<short-description>` | One branch per issue, created from `dev`. | |
 
 Branch names use the same types as commits: `feat/timer-action`, `fix/oauth-callback`, `docs/adr-queue`.
+
+Create the branch from the issue, so it is linked to it: **Development → Create a branch** on the issue page (source: `dev`), or:
+
+```sh
+gh issue develop <number> --base dev --name <type>/<short-description> --checkout
+```
 
 Never push directly to `main` or `dev`: both require a pull request.
 
@@ -94,6 +104,20 @@ Pull requests are squashed into `dev`, so **the PR title becomes the commit mess
 | --- | --- | --- |
 | `dev` | 0 (review still requested) | Squash |
 | `main` | 1, from a code owner | Merge commit |
+
+## Board
+
+The `Board` workflow moves the issue's card on the [project board](https://github.com/users/louisbgl/projects/3), forward only:
+
+| When | Card moves to |
+| --- | --- |
+| A branch is created from the issue | `In progress` |
+| A draft PR into `dev` says `Closes #N` | `In progress` |
+| A ready PR into `dev` says `Closes #N` | `In review` |
+| That PR is merged into `dev` | `On dev` |
+| The release PR to `main` closes the issue | `Done` |
+
+`Backlog` → `Todo` stays manual. A branch linked to an issue after it was created moves the card only when its PR is opened.
 
 ## Releases
 

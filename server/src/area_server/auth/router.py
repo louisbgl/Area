@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, status
 from fastapi.responses import RedirectResponse
 
+from area_server.auth import models, service
 from area_server.auth.schemas import (
     AuthorizeUrl,
     ConfirmRequest,
@@ -13,10 +14,22 @@ from area_server.auth.schemas import (
     TokenPair,
     User,
 )
+from area_server.db import Session
 from area_server.errors import not_implemented, problems
-from area_server.security import CurrentUser
+from area_server.mail import MailerDep
+from area_server.security import AccessToken, CurrentUser
 
 router = APIRouter(tags=["auth"])
+
+
+def _public(user: models.User) -> User:
+    return User(
+        id=user.id,
+        email=user.email,
+        confirmed=user.email_confirmed_at is not None,
+        created_at=user.created_at,
+    )
+
 
 _REDIRECT: dict[int | str, dict[str, Any]] = {
     302: {"description": "Redirect to the client's `redirect_uri`"}
@@ -26,11 +39,12 @@ _REDIRECT: dict[int | str, dict[str, Any]] = {
 @router.post(
     "/auth/register",
     status_code=status.HTTP_201_CREATED,
-    responses=problems(409, 422),
+    responses=problems(409, 422, 503),
     summary="Create a local account and send the confirmation email",
 )
-async def register(body: Credentials) -> User:
-    raise not_implemented()
+async def register(body: Credentials, db: Session, mailer: MailerDep) -> User:
+    user = await service.register(db, mailer, body.email, body.password.get_secret_value())
+    return _public(user)
 
 
 @router.post(
@@ -39,8 +53,8 @@ async def register(body: Credentials) -> User:
     responses=problems(400, 422),
     summary="Confirm an account with the emailed token",
 )
-async def confirm(body: ConfirmRequest) -> None:
-    raise not_implemented()
+async def confirm(body: ConfirmRequest, db: Session) -> None:
+    await service.confirm(db, body.token)
 
 
 @router.post(
@@ -48,8 +62,8 @@ async def confirm(body: ConfirmRequest) -> None:
     responses=problems(401, 403, 422),
     summary="Log in with email and password",
 )
-async def login(body: Credentials) -> TokenPair:
-    raise not_implemented()
+async def login(body: Credentials, db: Session) -> TokenPair:
+    return await service.login(db, body.email, body.password.get_secret_value())
 
 
 @router.post(
@@ -57,8 +71,8 @@ async def login(body: Credentials) -> TokenPair:
     responses=problems(401, 422),
     summary="Trade a refresh token for a new pair (the old one is revoked)",
 )
-async def refresh(body: RefreshRequest) -> TokenPair:
-    raise not_implemented()
+async def refresh(body: RefreshRequest, db: Session) -> TokenPair:
+    return await service.refresh(db, body.refresh_token)
 
 
 @router.post(
@@ -67,13 +81,13 @@ async def refresh(body: RefreshRequest) -> TokenPair:
     responses=problems(401),
     summary="Revoke the current session",
 )
-async def logout(user: CurrentUser) -> None:
-    raise not_implemented()
+async def logout(token: AccessToken, db: Session) -> None:
+    await service.logout(db, token)
 
 
 @router.get("/me", responses=problems(401), summary="The logged-in user")
 async def me(user: CurrentUser) -> User:
-    raise not_implemented()
+    return _public(user)
 
 
 @router.post(

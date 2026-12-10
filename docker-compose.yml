@@ -27,9 +27,18 @@ services:
     environment:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
       DATABASE_URL: postgresql+asyncpg://area:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/area
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      CONFIRM_URL: ${CONFIRM_URL:-http://localhost:8081/confirm}
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
 volumes:
