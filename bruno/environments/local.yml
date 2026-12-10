@@ -1,0 +1,8 @@
+name: local
+variables:
+  - name: baseUrl
+    value: http://localhost:8080
+  - name: mailpitUrl
+    value: http://localhost:8025
+  - name: password
+    value: motdepasse12

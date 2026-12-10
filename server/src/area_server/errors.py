@@ -55,6 +55,7 @@ _DESCRIPTIONS = {
     404: "Not found",
     409: "Conflict with the current state",
     422: "Body or parameters are invalid",
+    503: "A dependency is unavailable",
 }
 
 

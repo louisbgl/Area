@@ -2,12 +2,13 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, SecretStr
 
 
 class Credentials(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=12, max_length=128)
+    password: SecretStr = Field(min_length=12, max_length=128)
+    """Never shown in logs or reprs."""
 
 
 class ConfirmRequest(BaseModel):

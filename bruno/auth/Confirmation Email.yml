@@ -1,0 +1,26 @@
+info:
+  name: Confirmation Email
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{mailpitUrl}}/api/v1/message/latest"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const mail = res.getBody();
+        bru.setVar("confirmToken", mail.Text.match(/token=([\w-]+)/)[1]);
+    - type: tests
+      code: |-
+        test("email is for this user", () =>
+          expect(res.getBody().To[0].Address).to.equal(bru.getVar("email")));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

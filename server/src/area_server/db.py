@@ -1,9 +1,14 @@
+import os
+from collections.abc import AsyncIterator
 from datetime import datetime
+from functools import cache
 from typing import Annotated, Any, ClassVar
 from uuid import UUID, uuid7
 
+from fastapi import Depends
 from sqlalchemy import DateTime, ForeignKey, MetaData, func
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 NAMING_CONVENTION = {
@@ -28,3 +33,20 @@ CreatedAt = Annotated[datetime, mapped_column(server_default=func.now())]
 UpdatedAt = Annotated[datetime, mapped_column(server_default=func.now(), onupdate=func.now())]
 UserFk = Annotated[UUID, mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)]
 WorkflowFk = Annotated[UUID, mapped_column(ForeignKey("workflows.id", ondelete="CASCADE"))]
+
+
+@cache
+def _sessions() -> async_sessionmaker[AsyncSession]:
+    # Created on first use: the engine only connects when a query runs
+    return async_sessionmaker(
+        create_async_engine(os.environ["DATABASE_URL"]), expire_on_commit=False
+    )
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    """One session per request. Nothing is saved unless the route commits."""
+    async with _sessions()() as session:
+        yield session
+
+
+Session = Annotated[AsyncSession, Depends(get_session)]
