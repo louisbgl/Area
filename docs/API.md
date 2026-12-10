@@ -36,6 +36,16 @@ We use **opaque tokens**: random strings, stored hashed in Postgres. We don't us
 
 Web and mobile use the same mechanism. Mobile keeps both tokens in secure storage.
 
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| The access token lasts 15 minutes, the refresh token 30 days. Each refresh restarts the 30 days. | A stolen access token is useless quickly. Someone who uses the app at least once a month never has to log in again. | A long access token stays usable long after it leaks. A fixed 30 days logs out active users. |
+| A refresh overwrites the stored hashes. The old pair stops working at once. | One `UPDATE`: two refreshes with the same token can't both win. | Both old and new refresh tokens would work, and a stolen one would never die. |
+| We don't detect the reuse of a rotated refresh token. | Detecting it means keeping every old hash and revoking the whole session family. More tables and code for the MVP. | If someone steals a refresh token and refreshes first, they keep the session and the user is logged out. Nothing warns anyone. |
+| `POST /auth/logout` deletes only the session of the token it gets. | Logging out of the web doesn't log out the phone. | Logging out anywhere would log out everywhere. |
+| A missing, unknown or expired access token gives `401 unauthenticated`. A bad refresh token gives `401 invalid_token`. | Clients refresh on `unauthenticated`, and send the user to login on `invalid_token`. | A client that can't tell them apart loops on refresh, or logs the user out for nothing. |
+
+**Known limits:** a stolen session can only be ended with its own tokens: there is no "log out everywhere" yet. Expired sessions stay in `auth_sessions`: nothing deletes them yet.
+
 ### Local account
 
 1. `POST /auth/register` with `{email, password}`. Returns `201` and sends a confirmation email. `409 email_taken` if the email is already used.

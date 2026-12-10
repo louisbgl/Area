@@ -17,7 +17,7 @@ from area_server.auth.schemas import (
 from area_server.db import Session
 from area_server.errors import not_implemented, problems
 from area_server.mail import MailerDep
-from area_server.security import CurrentUser
+from area_server.security import AccessToken, CurrentUser
 
 router = APIRouter(tags=["auth"])
 
@@ -71,8 +71,8 @@ async def login(body: Credentials, db: Session) -> TokenPair:
     responses=problems(401, 422),
     summary="Trade a refresh token for a new pair (the old one is revoked)",
 )
-async def refresh(body: RefreshRequest) -> TokenPair:
-    raise not_implemented()
+async def refresh(body: RefreshRequest, db: Session) -> TokenPair:
+    return await service.refresh(db, body.refresh_token)
 
 
 @router.post(
@@ -81,13 +81,13 @@ async def refresh(body: RefreshRequest) -> TokenPair:
     responses=problems(401),
     summary="Revoke the current session",
 )
-async def logout(user: CurrentUser) -> None:
-    raise not_implemented()
+async def logout(token: AccessToken, db: Session) -> None:
+    await service.logout(db, token)
 
 
 @router.get("/me", responses=problems(401), summary="The logged-in user")
 async def me(user: CurrentUser) -> User:
-    raise not_implemented()
+    return _public(user)
 
 
 @router.post(
