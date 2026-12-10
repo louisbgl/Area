@@ -1,11 +1,19 @@
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import NullPool
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from support import FakeMailer, sql
 from testcontainers.community.postgres import PostgresContainer
+
+from area_server.db import get_session
+from area_server.mail import Mailer, get_mailer
+from area_server.main import app
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 
@@ -27,3 +35,29 @@ def db_url() -> Iterator[str]:
             mp.setenv("DATABASE_URL", url)
             command.upgrade(Config(ALEMBIC_INI), "head")
         yield url
+
+
+@pytest.fixture
+def mailer() -> FakeMailer:
+    return FakeMailer()
+
+
+@pytest.fixture
+def client(db_url: str, mailer: FakeMailer) -> Iterator[TestClient]:
+    sql(db_url, "TRUNCATE users CASCADE")
+    # NullPool: each request runs in its own event loop, so no connection may outlive it
+    sessions = async_sessionmaker(
+        create_async_engine(db_url, poolclass=NullPool), expire_on_commit=False
+    )
+
+    async def session() -> AsyncIterator[AsyncSession]:
+        async with sessions() as db:
+            yield db
+
+    def fake_mailer() -> Mailer:
+        return mailer
+
+    app.dependency_overrides[get_session] = session
+    app.dependency_overrides[get_mailer] = fake_mailer
+    yield TestClient(app)
+    app.dependency_overrides.clear()

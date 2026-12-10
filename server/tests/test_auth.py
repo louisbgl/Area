@@ -1,96 +1,19 @@
 """Register, confirm the email, log in: against a real database, with a fake mailer."""
 
-import asyncio
 import hashlib
 import logging
-import re
-from collections.abc import AsyncIterator, Iterator
-from typing import Any
 
-import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import NullPool, text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-from area_server.db import get_session
-from area_server.mail import Mailer, get_mailer
-from area_server.main import app
-
-EMAIL = "Alice@Example.com"
-PASSWORD = "correct horse battery staple"
-
-
-class FakeMailer:
-    def __init__(self) -> None:
-        self.sent: list[tuple[str, str, str]] = []
-        self.down = False
-
-    async def send(self, to: str, subject: str, body: str) -> None:
-        if self.down:
-            raise ConnectionRefusedError("mail server down")
-        self.sent.append((to, subject, body))
-
-    def last_token(self) -> str:
-        match = re.search(r"\?token=([\w-]+)", self.sent[-1][2])
-        assert match is not None
-        return match.group(1)
-
-
-def sql(url: str, statement: str) -> list[Any]:
-    async def main() -> list[Any]:
-        engine = create_async_engine(url, poolclass=NullPool)
-        try:
-            async with engine.begin() as conn:
-                result = await conn.execute(text(statement))
-                return list(result) if result.returns_rows else []
-        finally:
-            await engine.dispose()
-
-    return asyncio.run(main())
-
-
-@pytest.fixture
-def mailer() -> FakeMailer:
-    return FakeMailer()
-
-
-@pytest.fixture
-def client(db_url: str, mailer: FakeMailer) -> Iterator[TestClient]:
-    sql(db_url, "TRUNCATE users CASCADE")
-    # NullPool: each request runs in its own event loop, so no connection may outlive it
-    sessions = async_sessionmaker(
-        create_async_engine(db_url, poolclass=NullPool), expire_on_commit=False
-    )
-
-    async def session() -> AsyncIterator[AsyncSession]:
-        async with sessions() as db:
-            yield db
-
-    def fake_mailer() -> Mailer:
-        return mailer
-
-    app.dependency_overrides[get_session] = session
-    app.dependency_overrides[get_mailer] = fake_mailer
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
-def register(client: TestClient, email: str = EMAIL) -> httpx2.Response:
-    return client.post("/auth/register", json={"email": email, "password": PASSWORD})
-
-
-def confirm(client: TestClient, token: str) -> httpx2.Response:
-    return client.post("/auth/confirm", json={"token": token})
-
-
-def login(client: TestClient, email: str = EMAIL, password: str = PASSWORD) -> httpx2.Response:
-    return client.post("/auth/login", json={"email": email, "password": password})
-
-
-def registered_and_confirmed(client: TestClient, mailer: FakeMailer) -> None:
-    assert register(client).status_code == 201
-    assert confirm(client, mailer.last_token()).status_code == 204
+from support import (
+    PASSWORD,
+    FakeMailer,
+    confirm,
+    login,
+    register,
+    registered_and_confirmed,
+    sql,
+)
 
 
 def test_register_sends_the_confirmation_email(client: TestClient, mailer: FakeMailer) -> None:
