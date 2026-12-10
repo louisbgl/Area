@@ -9,6 +9,7 @@ import hashlib
 import os
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
@@ -117,22 +118,62 @@ async def login(db: AsyncSession, email: str, password: str) -> TokenPair:
     return await create_session(db, user)
 
 
-async def create_session(db: AsyncSession, user: User) -> TokenPair:
+def _new_pair() -> tuple[TokenPair, dict[str, Any]]:
+    """A fresh token pair, and the `auth_sessions` columns that store it."""
     access, access_hash = _new_token()
     refresh, refresh_hash = _new_token()
     now = datetime.now(UTC)
-    db.add(
-        AuthSession(
-            user_id=user.id,
-            access_token_hash=access_hash,
-            refresh_token_hash=refresh_hash,
-            access_expires_at=now + ACCESS_TTL,
-            refresh_expires_at=now + REFRESH_TTL,
-        )
-    )
-    await db.commit()
-    return TokenPair(
+    pair = TokenPair(
         access_token=access,
         refresh_token=refresh,
         expires_in=int(ACCESS_TTL.total_seconds()),
     )
+    columns = {
+        "access_token_hash": access_hash,
+        "refresh_token_hash": refresh_hash,
+        "access_expires_at": now + ACCESS_TTL,
+        "refresh_expires_at": now + REFRESH_TTL,
+    }
+    return pair, columns
+
+
+async def create_session(db: AsyncSession, user: User) -> TokenPair:
+    pair, columns = _new_pair()
+    db.add(AuthSession(user_id=user.id, **columns))
+    await db.commit()
+    return pair
+
+
+async def refresh(db: AsyncSession, refresh_token: str) -> TokenPair:
+    """Rotation: the new pair overwrites the old hashes, so the old tokens stop working.
+
+    One statement: two refreshes with the same token can't both succeed.
+    """
+    pair, columns = _new_pair()
+    session_id = await db.scalar(
+        update(AuthSession)
+        .where(
+            AuthSession.refresh_token_hash == hash_token(refresh_token),
+            AuthSession.refresh_expires_at > func.now(),
+        )
+        .values(**columns)
+        .returning(AuthSession.id)
+    )
+    if session_id is None:
+        raise ApiError(401, "invalid_token", "Invalid or expired refresh token")
+    await db.commit()
+    return pair
+
+
+async def logout(db: AsyncSession, access_token: str) -> None:
+    session_id = await db.scalar(
+        delete(AuthSession)
+        .where(
+            AuthSession.access_token_hash == hash_token(access_token),
+            AuthSession.access_expires_at > func.now(),
+        )
+        .returning(AuthSession.id)
+    )
+    if session_id is None:
+        raise ApiError(401, "unauthenticated", "Invalid or expired access token")
+    await db.commit()
