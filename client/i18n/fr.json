@@ -1,7 +1,8 @@
 {
   "home": {
     "description": "Connectez vos services et automatisez vos tâches.",
-    "comingSoon": "Les premiers écrans arrivent bientôt."
+    "comingSoon": "Les premiers écrans arrivent bientôt.",
+    "downloadApk": "Télécharger l'application Android"
   },
   "apiErrors": {
     "title": "Impossible de continuer",

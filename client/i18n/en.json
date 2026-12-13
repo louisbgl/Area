@@ -1,7 +1,8 @@
 {
   "home": {
     "description": "Connect your services and automate your tasks.",
-    "comingSoon": "The first screens are coming soon."
+    "comingSoon": "The first screens are coming soon.",
+    "downloadApk": "Download the Android app"
   },
   "apiErrors": {
     "title": "Unable to continue",
