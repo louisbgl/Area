@@ -5,7 +5,7 @@ import pytest
 from pydantic import BaseModel
 
 from area_server.workflows.schemas import ParamValue
-from area_server.workflows.substitution import substitute_params
+from area_server.workflows.substitution import key_paths, substitute_params
 
 
 def test_multiple_references_preserve_surrounding_text_and_inputs() -> None:
@@ -123,3 +123,13 @@ def test_resolved_params_can_be_validated_for_a_reaction() -> None:
     params = NotificationParams.model_validate(resolved)
     assert params.topic == "alerts"
     assert params.message == "New issue: Login broken"
+
+
+def test_key_paths_lists_every_reference() -> None:
+    assert key_paths("{{ trigger.title }} by {{a.user}}, plain") == [
+        ("trigger", "title"),
+        ("a", "user"),
+    ]
+    assert key_paths("no reference") == []
+    with pytest.raises(ValueError, match="Invalid key path"):
+        key_paths("{{ trigger }}")
