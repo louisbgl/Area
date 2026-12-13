@@ -185,8 +185,9 @@ def test_about_is_public_and_lists_only_available_features() -> None:
 
     assert response.status_code == 200
     about = About.model_validate(response.json())
+    registry: NodeRegistry = app.state.node_registry
     assert about.version == 1
-    assert about.services == []
+    assert [service.id for service in about.services] == list(registry.services)
     assert about.oidc_providers == []
     assert about.condition_operators == ["equals", "not_equals", "contains", "not_contains"]
 
@@ -204,8 +205,8 @@ def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
 
     assert response.status_code == 200
     about = About.model_validate(response.json())
-    service, other = about.services
-    assert service.id == "dummy"
+    services = {service.id: service for service in about.services}
+    service, other = services["dummy"], services["other"]
     assert service.actions == [action.to_catalogue()]
     assert service.reactions == [reaction.to_catalogue()]
     assert service.actions[0].params["required"] == ["message"]
@@ -223,7 +224,8 @@ def test_startup_creates_a_fresh_registry() -> None:
 
     with TestClient(app) as client:
         assert app.state.node_registry is not first
-        assert client.get("/about.json").json()["services"] == []
+        services = client.get("/about.json").json()["services"]
+        assert "dummy" not in [service["id"] for service in services]
 
 
 @pytest.mark.parametrize(

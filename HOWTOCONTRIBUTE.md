@@ -30,8 +30,8 @@ use `NodeContext()`.
 ## Add a service and a reaction
 
 1. Put the implementation in a module for the service, for example
-   `server/src/area_server/services/<service>.py`. Create that package when adding
-   the first actual service. Keep service-specific code out of the catalogue.
+   `server/src/area_server/services/<service>.py`. `services/ntfy.py` is a real,
+   small example. Keep service-specific code out of the catalogue.
 2. Define its parameters and implement `ReactionDefinition`. Here is a minimal
    local-only example; it does not send anything to an external service:
 
@@ -126,7 +126,8 @@ For each new action or reaction, test valid and invalid parameters, outputs and
 failure propagation. Mock external calls; exercise the implementation through
 the registry. Check that the generated parameter schema and outputs appear in
 `/about.json`. `server/tests/test_node_registry.py` demonstrates this with test-only
-nodes; no example service is enabled in the application.
+nodes, and `server/tests/test_ntfy.py` with a real reaction and a fake HTTP server
+(`httpx2.MockTransport`). Server URLs come from config, never from params.
 
 Run the server checks from `server/`:
 
