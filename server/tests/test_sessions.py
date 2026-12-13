@@ -64,7 +64,7 @@ def test_a_valid_token_gets_past_the_auth_check(client: TestClient, tokens: dict
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
 
     # Not built yet: 501 means the request got through authentication
-    assert client.get("/workflows", headers=headers).status_code == 501
+    assert client.get("/connections", headers=headers).status_code == 501
 
 
 def test_expired_access_token_is_refused(

@@ -39,6 +39,19 @@ def ensure_valid(graph: Graph, registry: NodeRegistry, connected: Collection[str
         raise ApiError(422, "validation_failed", "Validation failed", errors=errors)
 
 
+def ensure_connected(graph: Graph, registry: NodeRegistry, connected: Collection[str]) -> None:
+    """Before enabling a saved workflow: its services may have been disconnected since."""
+    errors: list[FieldError] = []
+    for node in graph.nodes.values():
+        definition = _definition(node, registry) if node.kind != "condition" else None
+        if definition is not None:
+            errors += _service_errors(node, definition, registry, connected)
+    if errors:
+        raise ApiError(
+            409, "service_not_connected", "Connect the services this workflow uses", errors=errors
+        )
+
+
 def _definition(node: Node, registry: NodeRegistry) -> NodeDefinition[Any] | None:
     """The catalogue entry for a node, if it exists and is of the right kind."""
     catalogue: dict[str, Any] = registry.actions if node.kind == "trigger" else registry.reactions
