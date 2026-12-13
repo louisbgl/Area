@@ -187,14 +187,21 @@ Also checked by the model:
 - At least one reaction in total. A trigger alone does nothing.
 - `params` values are JSON scalars (string, number, boolean). Key paths only go in strings.
 
-Checked on save by the server, because these need the catalogue. Not done yet:
+Checked on save by the server, because these need the catalogue (`workflows/validation.py`). Each check has its own `errors[].code`:
 
-- `type` exists in `about.json` (an action for `trigger`, a reaction elsewhere).
-- `params` match the node's JSON Schema.
-- Every key path points to `trigger` or an **earlier** node, and to a key that node declares in `outputs`. Earlier means: `steps` before it, then, inside a branch, the nodes before it in that same branch.
-- Every service used is connected (`service_not_connected`).
+| Check | Code |
+| --- | --- |
+| `type` exists in `about.json` | `unknown_node_type` |
+| An action for `trigger`, a reaction elsewhere | `wrong_node_kind` |
+| `params` match the node's JSON Schema | Pydantic's type, e.g. `missing`, `extra_forbidden`, `int_parsing` |
+| Key paths are written `{{ node.key }}` | `invalid_key_path` |
+| Every key path points to an existing node, and to a key it declares in `outputs` | `unknown_key_path` |
+| ... and that node is `trigger` or an **earlier** node: `steps` before it, then, inside a branch, the nodes before it in that same branch | `unavailable_key_path` |
+| Every OAuth2 service used is connected | `service_not_connected` |
 
-Validation errors come back as `422`. `errors[].loc` points to the field, for example `steps.0.params.message`, so the builder can highlight it.
+A param holding a key path, e.g. `"priority": "{{ trigger.level }}"`, only gets its value when the workflow runs: its format (pattern, enum, number) is checked then, after substitution. On save, it must still be a param the node declares.
+
+Validation errors come back as `422 validation_failed` with every error at once. `errors[].loc` points to the field, for example `steps.0.params.message`, so the builder can highlight it.
 
 Inside the server, this document is turned into a graph (nodes + edges) right after validation. The engine and the key path checks only read that graph, so a future format (nested conditions, merging branches) won't need a new engine. See [ADR 0005](adr/0005-workflow-graph.md).
 
@@ -284,7 +291,7 @@ Every 4xx/5xx response has this body, with `Content-Type: application/problem+js
 | `invalid_token` | 400 / 401 | Bad confirmation or refresh token. |
 | `redirect_uri_not_allowed` | 400 | `redirect_uri` not in the allow list. |
 | `not_found` | 404 | Unknown resource, or one the user doesn't own. |
-| `service_not_connected` | 409 / 422 | Enable or save a workflow that uses a service that is not connected. |
+| `service_not_connected` | 409 | Enable a workflow that uses a service that is not connected. On save, it's an `errors[].code` of `validation_failed`, on the node's `type`. |
 | `not_implemented` | 501 | Route not built yet (temporary). |
 
 ## Running it
