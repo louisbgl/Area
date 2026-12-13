@@ -26,7 +26,8 @@ def headers_for(client: TestClient, mailer: FakeMailer, email: str) -> dict[str,
         registered_and_confirmed(client, mailer)
     else:
         assert register(client, email).status_code == 201
-        assert client.post("/auth/confirm", json={"token": mailer.last_token()}).status_code == 204
+        confirmed = client.post("/auth/confirm", json={"token": mailer.last_token()})
+        assert confirmed.status_code == 204
     response = login(client, email)
     assert response.status_code == 200
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
@@ -133,7 +134,8 @@ def test_saving_needs_the_services_connected(
         ("trigger.type", "service_not_connected")
     ]
     connect(db_url, "hub")
-    assert client.post("/workflows", json=document(), headers=alice).status_code == 201
+    retried = client.post("/workflows", json=document(), headers=alice)
+    assert retried.status_code == 201
 
 
 def test_list_gives_summaries_with_the_last_run(
@@ -202,7 +204,8 @@ def test_changing_the_trigger_resets_the_hook_state(
     sql(db_url, f"INSERT INTO seen_events (workflow_id, event_id) VALUES ('{workflow}', 'e1')")
     doc = document(name="Renamed", trigger={"type": "hub.new_issue", "params": {"repo": repo}})
 
-    assert client.put(f"/workflows/{workflow}", json=doc, headers=alice).status_code == 200
+    response = client.put(f"/workflows/{workflow}", json=doc, headers=alice)
+    assert response.status_code == 200
 
     assert sql(db_url, "SELECT count(*) FROM hook_states") == [(kept,)]
     assert sql(db_url, "SELECT count(*) FROM seen_events") == [(kept,)]
@@ -225,7 +228,8 @@ def test_enabling_with_a_disconnected_service_is_a_409(
     client: TestClient, db_url: str, alice: dict[str, str], created: dict[str, Any]
 ) -> None:
     url = f"/workflows/{created['id']}"
-    assert client.patch(url, json={"enabled": False}, headers=alice).status_code == 200
+    disabled = client.patch(url, json={"enabled": False}, headers=alice)
+    assert disabled.status_code == 200
     sql(db_url, "DELETE FROM connections")
 
     response = client.patch(url, json={"enabled": True}, headers=alice)
@@ -246,7 +250,8 @@ def test_delete_removes_the_workflow_and_its_runs(
         f"VALUES (gen_random_uuid(), '{created['id']}', 'pending', '{{}}', '{{}}')",
     )
 
-    assert client.delete(url, headers=alice).status_code == 204
+    response = client.delete(url, headers=alice)
+    assert response.status_code == 204
 
     assert client.get(url, headers=alice).status_code == 404
     assert sql(db_url, "SELECT count(*) FROM runs") == [(0,)]
