@@ -126,9 +126,18 @@ def test_refused_send_fails_with_a_readable_error(response: httpx2.Response, rea
     assert TOPIC not in str(error.value)
 
 
-def test_unexpected_success_response_fails() -> None:
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx2.Response(200, text="ok"),
+        httpx2.Response(200, json=["not", "a", "dict"]),
+        httpx2.Response(200, json={"id": "aBc123"}),
+    ],
+    ids=["not json", "not a dict", "missing time"],
+)
+def test_unexpected_success_response_fails(response: httpx2.Response) -> None:
     with pytest.raises(NtfyError, match="unexpected response"):
-        send(FakeNtfy(httpx2.Response(200, text="ok")), {"topic": TOPIC, "message": "Hello"})
+        send(FakeNtfy(response), {"topic": TOPIC, "message": "Hello"})
 
 
 def test_unreachable_server_fails_without_leaking_the_topic() -> None:

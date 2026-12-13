@@ -66,19 +66,24 @@ class SendNotification(ReactionDefinition[SendNotificationParams]):
 
         if response.is_error:
             raise NtfyError(f"ntfy refused the notification: {_reason(response)}")
-        try:
-            sent = response.json()
-            return {"id": str(sent["id"]), "time": sent["time"]}
-        except ValueError, KeyError, TypeError:
-            raise NtfyError("ntfy sent an unexpected response") from None
+        sent = _json(response)
+        if not isinstance(sent, dict) or "id" not in sent or "time" not in sent:
+            raise NtfyError("ntfy sent an unexpected response")
+        return {"id": str(sent["id"]), "time": sent["time"]}
+
+
+def _json(response: httpx2.Response) -> Any:
+    """The decoded body, or `None` if it isn't JSON."""
+    try:
+        return response.json()
+    except ValueError:
+        return None
 
 
 def _reason(response: httpx2.Response) -> str:
     """ntfy errors look like `{"http": 429, "error": "limit reached"}`; fall back to the status."""
-    try:
-        error = response.json()["error"]
-    except ValueError, KeyError, TypeError:
-        error = None
+    body = _json(response)
+    error = body.get("error") if isinstance(body, dict) else None
     if isinstance(error, str) and error:
         return f"{response.status_code} {error}"
     return f"{response.status_code} {response.reason_phrase}"
