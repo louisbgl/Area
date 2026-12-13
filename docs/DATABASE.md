@@ -189,6 +189,15 @@ The rest of the workflow is one JSON column, saved and loaded whole.
 
 **Bad:** `trigger_type` is a copy of a value in the JSON. Only the save code may write it.
 
+### The document is stored, not the graph
+
+`definition` holds the workflow as the client sent it, without `enabled`. The graph that the validator and the engine read is compiled from it when needed ([ADR 0005](adr/0005-workflow-graph.md)).
+
+- The API returns what was saved, so the builder shows it unchanged.
+- A new graph shape later only changes `compile_workflow`, not the stored rows. `schema_version` says which format a row uses.
+
+**Bad:** the graph is compiled again on every use. It's a few dicts: cheap next to the network calls.
+
 ### Hook state belongs to each workflow
 
 Each workflow has its own `hook_states` row and its own `seen_events`.
