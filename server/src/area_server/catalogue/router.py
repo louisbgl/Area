@@ -1,8 +1,6 @@
-from typing import cast
+from fastapi import APIRouter
 
-from fastapi import APIRouter, Request
-
-from area_server.catalogue.registry import NodeRegistry
+from area_server.catalogue.registry import RegistryDep
 from area_server.catalogue.schemas import About, Service
 
 router = APIRouter(tags=["catalogue"])
@@ -12,8 +10,7 @@ router = APIRouter(tags=["catalogue"])
     "/about.json",
     summary="Services, actions, reactions and their parameters. Public, no token.",
 )
-async def about(request: Request) -> About:
-    registry = cast(NodeRegistry, request.app.state.node_registry)
+async def about(registry: RegistryDep) -> About:
     return About(
         version=1,
         services=[

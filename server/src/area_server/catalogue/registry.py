@@ -2,7 +2,9 @@
 
 import os
 from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from typing import Annotated, Any, Literal, cast, get_args
+
+from fastapi import Depends, Request
 
 from area_server.catalogue.conditions import Comparison
 from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
@@ -61,3 +63,11 @@ def create_registry() -> NodeRegistry:
     )
     registry.register_node(ntfy.SendNotification(os.getenv("NTFY_URL", ntfy.DEFAULT_URL)))
     return registry
+
+
+def get_registry(request: Request) -> NodeRegistry:
+    """The registry `main.py` creates at startup. Tests override this dependency."""
+    return cast(NodeRegistry, request.app.state.node_registry)
+
+
+RegistryDep = Annotated[NodeRegistry, Depends(get_registry)]
