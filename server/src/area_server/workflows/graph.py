@@ -25,6 +25,10 @@ class Node:
     """Catalogue id, e.g. `ntfy.send`. `None` for conditions."""
     params: Mapping[str, ParamValue]
     """For conditions: `left`, `operator` and `right`."""
+    loc: str
+    """Where the node is in the document, e.g. `steps.0`, so errors can point at it."""
+    params_loc: str
+    """Where its params are, e.g. `steps.0.params`. For conditions, the condition itself."""
 
 
 @dataclass(frozen=True)
@@ -44,26 +48,36 @@ class Graph:
 
 def compile_workflow(doc: WorkflowInput) -> Graph:
     nodes: dict[str, Node] = {
-        TRIGGER_ID: Node(TRIGGER_ID, "trigger", doc.trigger.type, doc.trigger.params)
+        TRIGGER_ID: Node(
+            TRIGGER_ID, "trigger", doc.trigger.type, doc.trigger.params, "trigger", "trigger.params"
+        )
     }
     edges: list[Edge] = []
 
-    def chain(prev: str, reactions: list[Reaction], first_label: EdgeLabel) -> str:
+    def chain(prev: str, reactions: list[Reaction], first_label: EdgeLabel, loc: str) -> str:
         label = first_label
-        for reaction in reactions:
-            nodes[reaction.id] = Node(reaction.id, "reaction", reaction.type, reaction.params)
+        for index, reaction in enumerate(reactions):
+            node_loc = f"{loc}.{index}"
+            nodes[reaction.id] = Node(
+                reaction.id,
+                "reaction",
+                reaction.type,
+                reaction.params,
+                node_loc,
+                f"{node_loc}.params",
+            )
             edges.append(Edge(prev, reaction.id, label))
             prev, label = reaction.id, "next"
         return prev
 
-    last = chain(TRIGGER_ID, doc.steps, "next")
+    last = chain(TRIGGER_ID, doc.steps, "next", "steps")
     if doc.condition:
         cond = doc.condition
         params = {"left": cond.left, "operator": cond.operator, "right": cond.right}
-        nodes[cond.id] = Node(cond.id, "condition", None, params)
+        nodes[cond.id] = Node(cond.id, "condition", None, params, "condition", "condition")
         edges.append(Edge(last, cond.id, "next"))
-        chain(cond.id, cond.then, "then")
-        chain(cond.id, cond.else_, "else")
+        chain(cond.id, cond.then, "then", "condition.then")
+        chain(cond.id, cond.else_, "else", "condition.else")
 
     return Graph(nodes, tuple(edges))
 
