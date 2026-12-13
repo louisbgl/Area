@@ -30,6 +30,7 @@ services:
       SMTP_HOST: mail
       SMTP_PORT: 1025
       CONFIRM_URL: ${CONFIRM_URL:-http://localhost:8081/confirm}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
     depends_on:
       db:
         condition: service_healthy
