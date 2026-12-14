@@ -376,7 +376,10 @@ export interface components {
              * Format: email
              */
             email: string;
-            /** Password */
+            /**
+             * Password
+             * Format: password
+             */
             password: string;
         };
         /** ExchangeRequest */
@@ -453,14 +456,18 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "succeeded" | "failed";
+            status: "pending" | "running" | "succeeded" | "failed";
             /**
-             * Started At
+             * Created At
              * Format: date-time
              */
-            started_at: string;
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
             /** Finished At */
             finished_at: string | null;
+            /** Error */
+            error: string | null;
             /** Trigger Output */
             trigger_output: {
                 [key: string]: unknown;
@@ -493,12 +500,14 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "succeeded" | "failed";
+            status: "pending" | "running" | "succeeded" | "failed";
             /**
-             * Started At
+             * Created At
              * Format: date-time
              */
-            started_at: string;
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
             /** Finished At */
             finished_at: string | null;
         };
@@ -544,7 +553,7 @@ export interface components {
             /** Output */
             output: {
                 [key: string]: unknown;
-            };
+            } | null;
             /** Error */
             error: string | null;
         };
@@ -677,7 +686,7 @@ export interface components {
              */
             updated_at: string;
             /** Last Run Status */
-            last_run_status: ("running" | "succeeded" | "failed") | null;
+            last_run_status: ("pending" | "running" | "succeeded" | "failed") | null;
             /** Last Run At */
             last_run_at: string | null;
         };
@@ -756,6 +765,15 @@ export interface operations {
             };
             /** @description Body or parameters are invalid */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
