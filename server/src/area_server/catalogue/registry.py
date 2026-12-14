@@ -67,7 +67,9 @@ def create_registry() -> NodeRegistry:
     registry.register_service(
         ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
     )
-    registry.register_node(ntfy.SendNotification(os.getenv("NTFY_URL", ntfy.DEFAULT_URL)))
+    ntfy_url = os.getenv("NTFY_URL", ntfy.DEFAULT_URL)
+    registry.register_node(ntfy.SendNotification(ntfy_url))
+    registry.register_node(ntfy.MessageReceived(ntfy_url))
     return registry
 
 
