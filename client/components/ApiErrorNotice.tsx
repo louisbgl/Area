@@ -4,6 +4,7 @@ import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { createStyles } from './ApiErrorNotice.styles';
+import Icon from './ui/Icon';
 
 type Props = {
   code: string;
@@ -26,7 +27,7 @@ export default function ApiErrorNotice({ code, onRetry, retrying = false }: Prop
       accessibilityLiveRegion="polite"
       style={styles.notice}
     >
-      <CircleAlert size={22} color={styles.icon.color} aria-hidden />
+      <Icon as={CircleAlert} color={styles.icon.color} />
       <View style={styles.content}>
         <Text style={styles.title}>{t('apiErrors.title')}</Text>
         <Text style={styles.message}>{message}</Text>
@@ -40,7 +41,7 @@ export default function ApiErrorNotice({ code, onRetry, retrying = false }: Prop
           >
             {retrying
               ? <ActivityIndicator size="small" color={styles.icon.color} />
-              : <RotateCw size={16} color={styles.icon.color} aria-hidden />}
+              : <Icon as={RotateCw} color={styles.icon.color} size="sm" />}
             <Text style={styles.retryText}>
               {t(retrying ? 'apiErrors.retrying' : 'apiErrors.retry')}
             </Text>

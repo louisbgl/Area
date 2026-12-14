@@ -16,6 +16,12 @@ export const errorColors = {
   dark: { background: '#2d1b27', border: '#713047', accent: '#fda4af' },
 };
 
+/** Colors the navigation theme has no slot for. `onPrimary`: text on a primary background. */
+export const uiColors = {
+  light: { onPrimary: '#ffffff', muted: '#475569' },
+  dark: { onPrimary: '#0f172a', muted: '#94a3b8' },
+};
+
 const lightTheme = {
   ...DefaultTheme,
   fonts: navigationFonts,
