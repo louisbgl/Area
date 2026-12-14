@@ -15,7 +15,8 @@ from area_server.catalogue.registry import create_registry
 from area_server.catalogue.router import router as catalogue_router
 from area_server.connections.router import router as connections_router
 from area_server.db import session_factory
-from area_server.hooks.runner import run_hooks
+from area_server.health.router import router as health_router
+from area_server.hooks.runner import Heartbeat, run_hooks
 from area_server.runs.router import router as runs_router
 from area_server.workflows.router import router as workflows_router
 
@@ -24,14 +25,18 @@ from area_server.workflows.router import router as workflows_router
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.node_registry = create_registry()
     task = None
+    heartbeat = None
     if os.getenv("HOOK_RUNNER_ENABLED", "true").lower() == "true":
         interval = float(os.getenv("HOOK_POLL_INTERVAL", "30"))
         if not math.isfinite(interval) or interval <= 0:
             raise ValueError("HOOK_POLL_INTERVAL must be a positive, finite number")
+        heartbeat = Heartbeat(interval)
         task = asyncio.create_task(
-            run_hooks(session_factory(), app.state.node_registry, interval), name="hook-runner"
+            run_hooks(session_factory(), app.state.node_registry, interval, heartbeat),
+            name="hook-runner",
         )
     app.state.hook_runner = task
+    app.state.hook_heartbeat = heartbeat
     try:
         yield
     finally:
@@ -59,6 +64,7 @@ errors.install(app)
 for router in (
     auth_router,
     catalogue_router,
+    health_router,
     connections_router,
     workflows_router,
     runs_router,
