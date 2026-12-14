@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid7
 
 import pytest
+from fake_nodes import HUB_OAUTH
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -43,7 +44,7 @@ class Echo(ReactionDefinition[EchoParams]):
 
 def registry_with_echo() -> tuple[NodeRegistry, Echo]:
     registry = create_registry()
-    registry.register_service(ServiceDefinition("fake", "Fake", "Test-only service", "none"))
+    registry.register_service(ServiceDefinition("fake", "Fake", "Test-only service"))
     echo = Echo()
     registry.register_node(echo)
     return registry, echo
@@ -232,7 +233,7 @@ def test_failure_keeps_previous_successes(db: Mock) -> None:
 def test_missing_credentials_fail_before_service_call(db: Mock) -> None:
     doc = document()
     registry, echo = registry_with_echo()
-    registry.services["fake"] = ServiceDefinition("fake", "Fake", "Test-only service", "oauth2")
+    registry.services["fake"] = ServiceDefinition("fake", "Fake", "Test-only service", HUB_OAUTH)
     run = asyncio.run(
         execute_workflow(
             db, workflow_for(doc), compile_workflow(doc), Event("1", {"title": "bug"}), registry
