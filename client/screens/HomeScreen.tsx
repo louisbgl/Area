@@ -17,6 +17,7 @@ export default function HomeScreen() {
       <Text style={styles.body}>{t('home.description')}</Text>
       <Text style={styles.body}>{t('home.comingSoon')}</Text>
       <Link href="/server" style={styles.link}>{t('server.title')}</Link>
+      {Platform.OS === 'web' && <Link href="/workflows/builder" style={styles.link}>{t('builder.title')}</Link>}
       {Platform.OS === 'web' && (
         <Text role="link" style={styles.link} onPress={() => Linking.openURL(APK_URL)}>
           {t('home.downloadApk')}
