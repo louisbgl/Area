@@ -10,7 +10,7 @@ from area_server.catalogue.conditions import Comparison
 from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
 from area_server.catalogue.schemas import ConditionOperator
 from area_server.connections.oauth2 import OAuth2Config
-from area_server.services import ntfy
+from area_server.services import github, ntfy
 
 
 @dataclass(frozen=True)
@@ -68,6 +68,10 @@ def create_registry() -> NodeRegistry:
         ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
     )
     registry.register_node(ntfy.SendNotification(os.getenv("NTFY_URL", ntfy.DEFAULT_URL)))
+    registry.register_service(
+        ServiceDefinition("github", "GitHub", "Issues of public repositories", github.OAUTH)
+    )
+    registry.register_node(github.NewIssue())
     return registry
 
 
