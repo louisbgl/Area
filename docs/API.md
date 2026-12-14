@@ -162,8 +162,8 @@ by a dot. Each node supplies a Pydantic `params_model`; its JSON Schema is gener
 by `to_catalogue`, rather than maintained separately. Duplicate ids are refused.
 Conditions are registered by their operator, with case-sensitive string comparisons.
 
-Until actual services and OIDC providers are implemented, their lists are empty;
-the catalogue does not advertise example integrations. The four condition operators
+The services, and why they ask for the access they do, are in [SERVICES.md](SERVICES.md).
+The OIDC provider list stays empty until OIDC login (#40). The four condition operators
 are registered at startup and can already be evaluated independently of the engine.
 
 ## Workflows

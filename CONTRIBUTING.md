@@ -20,6 +20,17 @@ services:
       - "127.0.0.1:1025:1025"
 ```
 
+### Connecting GitHub locally
+
+Needed only to try the GitHub service. Without it, connecting GitHub answers `503 service_unavailable`.
+
+1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**.
+   - Homepage URL: `http://localhost:8081`
+   - Authorization callback URL: `http://localhost:8080/connections/github/callback`
+2. Generate a client secret. Put both values in `.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, then restart the server.
+
+Each developer creates their own app: never share or commit the secret. Why the app asks for no scope: [docs/SERVICES.md](docs/SERVICES.md).
+
 ### Server checks
 
 From `server/`. The tests need Docker running: the migration test starts its own Postgres.

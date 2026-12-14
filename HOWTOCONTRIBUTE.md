@@ -109,7 +109,7 @@ ServiceDefinition(
 
 | Field | Rule | Otherwise |
 | --- | --- | --- |
-| `scopes` | The narrowest that work. Write down why in the service module. | Users consent to more than we use, and a leaked token can do more. |
+| `scopes` | The narrowest that work. Write down why in [docs/SERVICES.md](docs/SERVICES.md). | Users consent to more than we use, and a leaked token can do more. |
 | `revoke` | `rfc7009(url)` if the provider follows RFC 7009, your own function if not, `None` if it can't revoke. Raise `ProviderError` on failure. | Disconnecting leaves a live token at the provider. |
 | `fetch_account` | Optional. Returns the name shown as "connected as ...". Raise `ProviderError` on failure. | Any other exception fails the whole connection for a display name. |
 
