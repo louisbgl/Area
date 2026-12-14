@@ -49,6 +49,8 @@ services:
       NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       REDIRECT_URIS: ${REDIRECT_URIS:-http://localhost:8081/connections}
+      HOOK_RUNNER_ENABLED: ${HOOK_RUNNER_ENABLED:-true}
+      HOOK_POLL_INTERVAL: ${HOOK_POLL_INTERVAL:-30}
     depends_on:
       db:
         condition: service_healthy

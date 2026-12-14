@@ -37,10 +37,28 @@ async def execute_workflow(
         workflow_id=workflow.id,
         definition=deepcopy(workflow.definition),
         trigger_output=deepcopy(event.output),
-        status="running",
-        started_at=datetime.now(UTC),
+        status="pending",
     )
     db.add(run)
+    return await execute_run(db, run, graph, registry, contexts)
+
+
+async def execute_run(
+    db: AsyncSession,
+    run: Run,
+    graph: Graph,
+    registry: NodeRegistry,
+    contexts: Mapping[str, NodeContext] | None = None,
+) -> Run:
+    """Execute a pending run, already saved atomically with its seen event by the runner.
+
+    The caller serializes execution. Started or finished runs must never be replayed
+    here: an interrupted reaction may already have produced its external effect.
+    """
+    if run.status != "pending":
+        raise ValueError("Only pending runs can be executed")
+    run.status = "running"
+    run.started_at = datetime.now(UTC)
     await db.commit()
 
     outputs: dict[str, dict[str, Any]] = {}

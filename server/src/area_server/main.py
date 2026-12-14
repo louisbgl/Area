@@ -1,6 +1,8 @@
+import asyncio
+import math
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 from fastapi import FastAPI
@@ -12,6 +14,8 @@ from area_server.auth.router import router as auth_router
 from area_server.catalogue.registry import create_registry
 from area_server.catalogue.router import router as catalogue_router
 from area_server.connections.router import router as connections_router
+from area_server.db import session_factory
+from area_server.hooks.runner import run_hooks
 from area_server.runs.router import router as runs_router
 from area_server.workflows.router import router as workflows_router
 
@@ -19,7 +23,22 @@ from area_server.workflows.router import router as workflows_router
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.node_registry = create_registry()
-    yield
+    task = None
+    if os.getenv("HOOK_RUNNER_ENABLED", "true").lower() == "true":
+        interval = float(os.getenv("HOOK_POLL_INTERVAL", "30"))
+        if not math.isfinite(interval) or interval <= 0:
+            raise ValueError("HOOK_POLL_INTERVAL must be a positive, finite number")
+        task = asyncio.create_task(
+            run_hooks(session_factory(), app.state.node_registry, interval), name="hook-runner"
+        )
+    app.state.hook_runner = task
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(title="AREA API", version="0.1.0", lifespan=lifespan)

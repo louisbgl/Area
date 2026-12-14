@@ -108,6 +108,8 @@ async def replace(
         # A new trigger starts from scratch: events seen by the old one mean nothing now
         await db.execute(delete(HookState).where(HookState.workflow_id == row.id))
         await db.execute(delete(SeenEvent).where(SeenEvent.workflow_id == row.id))
+    elif row.enabled != doc.enabled:
+        await db.execute(delete(HookState).where(HookState.workflow_id == row.id))
     row.enabled = doc.enabled
     row.trigger_type = doc.trigger.type
     row.definition = _definition(doc)
@@ -121,6 +123,9 @@ async def set_enabled(
     if enabled:
         graph = compile_workflow(_to_schema(row))
         ensure_connected(graph, registry, await connected_services(db, user_id))
+    if row.enabled != enabled:
+        # Reactivation establishes a fresh baseline; keep seen ids as a deduplication guard.
+        await db.execute(delete(HookState).where(HookState.workflow_id == row.id))
     row.enabled = enabled
     return await _saved(db, row)
 
