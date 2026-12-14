@@ -8,3 +8,9 @@ class Connection(BaseModel):
     account: str | None
     """Account name on the service (e.g. GitHub login), for display."""
     connected_at: datetime
+
+
+class CompleteRequest(BaseModel):
+    state: str
+    code: str
+    """Both from the query string the server sent the browser back with."""

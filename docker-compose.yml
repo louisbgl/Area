@@ -47,6 +47,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.localhost>}
       CONFIRM_URL: ${CONFIRM_URL:-http://localhost:8081/confirm}
       NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      REDIRECT_URIS: ${REDIRECT_URIS:-http://localhost:8081/connections}
     depends_on:
       db:
         condition: service_healthy
