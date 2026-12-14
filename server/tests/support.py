@@ -57,3 +57,15 @@ def login(client: TestClient, email: str = EMAIL, password: str = PASSWORD) -> h
 def registered_and_confirmed(client: TestClient, mailer: FakeMailer) -> None:
     assert register(client).status_code == 201
     assert confirm(client, mailer.last_token()).status_code == 204
+
+
+def headers_for(client: TestClient, mailer: FakeMailer, email: str) -> dict[str, str]:
+    """Registers, confirms and logs in `email`, and returns its `Authorization` header."""
+    if email == EMAIL:
+        registered_and_confirmed(client, mailer)
+    else:
+        assert register(client, email).status_code == 201
+        assert confirm(client, mailer.last_token()).status_code == 204
+    response = login(client, email)
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}

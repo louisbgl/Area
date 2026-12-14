@@ -1,0 +1,24 @@
+info:
+  name: Disconnect GitHub
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/connections/github"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // The CLI skips "Complete GitHub" (it prompts): then nothing is connected
+        const connected = bru.getVar("githubConnected") === true;
+        test("disconnected", () => expect(res.getStatus()).to.equal(connected ? 204 : 404));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

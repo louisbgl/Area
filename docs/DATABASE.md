@@ -42,7 +42,7 @@ erDiagram
 | `users` | One row per account. The email is the username, unique whatever its case. |
 | `email_confirmations` | Pending email confirmations. Deleted once used. |
 | `auth_sessions` | One row per login: the access token and the refresh token, both hashed. |
-| `oauth_states` | Service connections in progress, between `start` and `callback`. Deleted at callback. |
+| `oauth_states` | Service connections in progress, between `start` and `complete`. Deleted at `complete`, or at `callback` if the user refused. |
 | `connections` | A user's connected services and their tokens. One per service per user. |
 | `workflows` | The workflow document, as JSON, plus `enabled` and `trigger_type`. |
 | `hook_states` | Where each workflow's hook is: ETag, last id seen... Depends on the service. |
@@ -88,12 +88,12 @@ Every table with an `id` uses a UUID v7. *Optional* means the column can be empt
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `state_hash` | bytea | Primary key. Hash of the OAuth `state` |
+| `state_hash` | bytea | Primary key. SHA-256 of the OAuth `state` |
 | `user_id` | uuid | → `users`. Who started the connection |
 | `service` | varchar | `github`, `ntfy`... |
 | `redirect_uri` | varchar | Where to send the client back |
 | `code_verifier` | varchar | PKCE secret, sent when exchanging the code |
-| `expires_at` | timestamptz | |
+| `expires_at` | timestamptz | 10 minutes. Expired ones are deleted when the same user starts again |
 
 ### `connections`
 
@@ -107,7 +107,7 @@ Every table with an `id` uses a UUID v7. *Optional* means the column can be empt
 | `expires_at` | timestamptz | Optional. Empty if the token doesn't expire |
 | `scopes` | varchar | Space-separated, as OAuth sends them |
 | `account_label` | varchar | Optional. Shown as "connected as ..." |
-| `created_at`, `updated_at` | timestamptz | |
+| `created_at`, `updated_at` | timestamptz | `created_at` is reset when the user connects again |
 
 ### `workflows`
 
@@ -180,6 +180,16 @@ The database can't revoke tokens at GitHub and others. The server must do that b
 
 ## Decisions
 
+### Seen events and pending runs commit together
+
+The background runner records every unseen event and its pending run in the same
+transaction. The event primary key is scoped to the workflow, so two workflows
+on the same trigger each run once. The cursor advances only after execution of
+the complete batch. A restart can re-read that batch safely. Pending runs execute
+from their saved definitions; interrupted running runs fail without automatic
+replay. Activation changes reset the cursor to establish a fresh baseline.
+See [ADR 0006](adr/0006-background-polling.md) for scheduling and external-effect limits.
+
 ### `enabled` and `trigger_type` are columns
 
 The rest of the workflow is one JSON column, saved and loaded whole.
@@ -188,6 +198,15 @@ The rest of the workflow is one JSON column, saved and loaded whole.
 - `trigger_type` lets hooks find "all enabled workflows on `github.new_issue`" with an index.
 
 **Bad:** `trigger_type` is a copy of a value in the JSON. Only the save code may write it.
+
+### The document is stored, not the graph
+
+`definition` holds the workflow as the client sent it, without `enabled`. The graph that the validator and the engine read is compiled from it when needed ([ADR 0005](adr/0005-workflow-graph.md)).
+
+- The API returns what was saved, so the builder shows it unchanged.
+- A new graph shape later only changes `compile_workflow`, not the stored rows. `schema_version` says which format a row uses.
+
+**Bad:** the graph is compiled again on every use. It's a few dicts: cheap next to the network calls.
 
 ### Hook state belongs to each workflow
 

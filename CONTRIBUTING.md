@@ -8,14 +8,28 @@ To extend the product (services, actions, reactions, workflow nodes), see [HOWTO
 1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (`openssl rand -hex 24`). Use the same password in `DATABASE_URL`.
 2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`. Emails sent by the server land in Mailpit: <http://localhost:8025>.
 
-The database port is not published. To reach it from your machine (to run Alembic or the server outside Docker), create a `compose.override.yml`. Compose loads it automatically, and git ignores it:
+The database and Mailpit's SMTP ports are not published. To reach them from your machine (to run Alembic or the server outside Docker), create a `compose.override.yml`. Compose loads it automatically, and git ignores it:
 
 ```yaml
 services:
   db:
     ports:
       - "127.0.0.1:5432:5432"
+  mail:
+    ports:
+      - "127.0.0.1:1025:1025"
 ```
+
+### Connecting GitHub locally
+
+Needed only to try the GitHub service. Without it, connecting GitHub answers `503 service_unavailable`.
+
+1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**.
+   - Homepage URL: `http://localhost:8081`
+   - Authorization callback URL: `http://localhost:8080/connections/github/callback`
+2. Generate a client secret. Put both values in `.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, then restart the server.
+
+Each developer creates their own app: never share or commit the secret. Why the app asks for no scope: [docs/SERVICES.md](docs/SERVICES.md).
 
 ### Server checks
 

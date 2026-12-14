@@ -8,6 +8,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.2",
+    "httpx2>=2.18.1",
     "pydantic[email]>=2.14.4",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.55.0",
@@ -19,7 +20,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -34,8 +34,8 @@ line-length = 100
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests use assert and fake secrets on purpose
-"tests/**" = ["S101", "S105", "S106"]
+# Tests use assert, fake secrets, and SQL built from their own fixtures on purpose
+"tests/**" = ["S101", "S105", "S106", "S608"]
 
 [tool.mypy]
 strict = true

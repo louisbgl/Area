@@ -1,6 +1,8 @@
 node_modules
 dist
 .expo
+android
+ios
 .env*
 !.env.example
 npm-debug.log*

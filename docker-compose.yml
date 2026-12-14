@@ -3,7 +3,22 @@ services:
     build: ./client
     ports:
       - "8081:80"
+    volumes:
+      - apk:/usr/share/nginx/html/apk:ro
     restart: unless-stopped
+
+  # Builds the APK once per `up`, then exits. Served by web at /apk/area.apk.
+  mobile:
+    build:
+      context: ./client
+      dockerfile: android.Dockerfile
+    # Without a cap, Gradle can take the host's whole RAM: then the kernel kills
+    # desktop apps, not the build.
+    mem_limit: 6g
+    volumes:
+      - apk:/apk
+      - gradle-cache:/root/.gradle
+      - android-sdk:/opt/android-sdk
 
   db:
     image: postgres:17
@@ -29,7 +44,15 @@ services:
       DATABASE_URL: postgresql+asyncpg://area:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/area
       SMTP_HOST: mail
       SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.localhost>}
       CONFIRM_URL: ${CONFIRM_URL:-http://localhost:8081/confirm}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      REDIRECT_URIS: ${REDIRECT_URIS:-http://localhost:8081/connections}
+      HOOK_RUNNER_ENABLED: ${HOOK_RUNNER_ENABLED:-true}
+      HOOK_POLL_INTERVAL: ${HOOK_POLL_INTERVAL:-30}
     depends_on:
       db:
         condition: service_healthy
@@ -43,3 +66,7 @@ services:
 
 volumes:
   db-data:
+  apk:
+  # Caches for the APK build: the first build downloads several GB, later ones reuse them
+  gradle-cache:
+  android-sdk:

@@ -1,0 +1,29 @@
+info:
+  name: Complete GitHub
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/connections/github/complete"
+  body:
+    type: json
+    data: '{ "state": "{{?state from the address bar}}", "code": "{{?code from the address bar}}" }'
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) bru.setVar("githubConnected", true);
+    - type: tests
+      code: |-
+        test("connected", () => expect(res.getStatus()).to.equal(200));
+        test("as GitHub", () => expect(res.getBody().service).to.equal("github"));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

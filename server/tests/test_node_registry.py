@@ -15,7 +15,10 @@ from area_server.catalogue.nodes import (
 )
 from area_server.catalogue.registry import NodeRegistry, ServiceDefinition
 from area_server.catalogue.schemas import About, OutputKey
+from area_server.connections.oauth2 import OAuth2Config
 from area_server.main import app
+
+OAUTH = OAuth2Config("https://dummy.example/authorize", "https://dummy.example/token", ())
 
 
 class Params(BaseModel):
@@ -59,7 +62,7 @@ class Equals:
 @pytest.fixture
 def registry() -> NodeRegistry:
     registry = NodeRegistry()
-    registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
+    registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service"))
     return registry
 
 
@@ -78,7 +81,7 @@ def test_registered_definitions_are_available_by_id(registry: NodeRegistry) -> N
 def test_duplicate_service_does_not_replace_original(registry: NodeRegistry) -> None:
     original = registry.services["dummy"]
     with pytest.raises(ValueError, match="Service already registered"):
-        registry.register_service(ServiceDefinition("dummy", "Other", "Other", "oauth2"))
+        registry.register_service(ServiceDefinition("dummy", "Other", "Other", OAUTH))
     assert registry.services["dummy"] is original
 
 
@@ -185,8 +188,9 @@ def test_about_is_public_and_lists_only_available_features() -> None:
 
     assert response.status_code == 200
     about = About.model_validate(response.json())
+    registry: NodeRegistry = app.state.node_registry
     assert about.version == 1
-    assert about.services == []
+    assert [service.id for service in about.services] == list(registry.services)
     assert about.oidc_providers == []
     assert about.condition_operators == ["equals", "not_equals", "contains", "not_contains"]
 
@@ -194,8 +198,8 @@ def test_about_is_public_and_lists_only_available_features() -> None:
 def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
     with TestClient(app) as client:
         registry: NodeRegistry = app.state.node_registry
-        registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
-        registry.register_service(ServiceDefinition("other", "Other", "Empty service", "oauth2"))
+        registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service"))
+        registry.register_service(ServiceDefinition("other", "Other", "Empty service", OAUTH))
         action, reaction = DummyAction(), DummyReaction()
         action.outputs = [OutputKey(key="title", type="string", description="Event title")]
         registry.register_node(action)
@@ -204,8 +208,8 @@ def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
 
     assert response.status_code == 200
     about = About.model_validate(response.json())
-    service, other = about.services
-    assert service.id == "dummy"
+    services = {service.id: service for service in about.services}
+    service, other = services["dummy"], services["other"]
     assert service.actions == [action.to_catalogue()]
     assert service.reactions == [reaction.to_catalogue()]
     assert service.actions[0].params["required"] == ["message"]
@@ -219,11 +223,12 @@ def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
 def test_startup_creates_a_fresh_registry() -> None:
     with TestClient(app):
         first: NodeRegistry = app.state.node_registry
-        first.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
+        first.register_service(ServiceDefinition("dummy", "Dummy", "Test service"))
 
     with TestClient(app) as client:
         assert app.state.node_registry is not first
-        assert client.get("/about.json").json()["services"] == []
+        services = client.get("/about.json").json()["services"]
+        assert "dummy" not in [service["id"] for service in services]
 
 
 @pytest.mark.parametrize(

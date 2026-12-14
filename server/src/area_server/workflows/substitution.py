@@ -11,6 +11,25 @@ _PLACEHOLDER = re.compile(r"\{\{(.*?)\}\}", re.DOTALL)
 _KEY_PATH = re.compile(r"([a-z][a-z0-9_]{0,31})\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
+def _parse(match: re.Match[str]) -> tuple[str, str, str]:
+    """The path as written, its node id and its key. Raises ValueError if malformed."""
+    path = match.group(1).strip()
+    reference = _KEY_PATH.fullmatch(path)
+    if reference is None:
+        raise ValueError("Invalid key path: expected {{ node.key }}")
+    node_id, key = reference.groups()
+    return path, node_id, key
+
+
+def has_key_path(value: str) -> bool:
+    return _PLACEHOLDER.search(value) is not None
+
+
+def key_paths(value: str) -> list[tuple[str, str]]:
+    """Every `(node id, key)` referenced in a string. Raises ValueError if one is malformed."""
+    return [_parse(match)[1:] for match in _PLACEHOLDER.finditer(value)]
+
+
 def substitute_params(
     params: Mapping[str, ParamValue], outputs: Mapping[str, Mapping[str, Any]]
 ) -> dict[str, ParamValue]:
@@ -21,11 +40,7 @@ def substitute_params(
     """
 
     def replace(match: re.Match[str]) -> str:
-        path = match.group(1).strip()
-        reference = _KEY_PATH.fullmatch(path)
-        if reference is None:
-            raise ValueError("Invalid key path: expected {{ node.key }}")
-        node_id, key = reference.groups()
+        path, node_id, key = _parse(match)
         try:
             value = outputs[node_id][key]
         except KeyError:

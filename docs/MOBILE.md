@@ -3,6 +3,31 @@
 The Android app uses the same Expo project, routes and translations as the web
 client. Use the Node version from `client/.nvmrc`.
 
+## Get the APK
+
+`docker compose up --build` builds it, with nothing installed on the host but Docker.
+The `mobile` service runs `client/scripts/build-apk.sh`, writes the APK to a shared
+volume, then exits. The web client serves it:
+
+- **URL:** <http://localhost:8081/apk/area.apk>, also linked from the web home page.
+  It answers `404` until the first build ends.
+- **Build time** (12 cores, 14 GB RAM): about **10 minutes** the first time: 2 for
+  the image, 8 for the APK, which downloads the NDK, SDK parts and Gradle dependencies
+  into the `android-sdk` and `gradle-cache` volumes (about 6 GB). With those caches,
+  a rebuild takes about **4 minutes**.
+- Progress: `docker compose logs -f mobile`. It ends with `APK built in ...s`.
+- The container is capped at 6 GB of RAM and Gradle at 4 workers. Uncapped, the build
+  took the whole host's memory and the kernel killed desktop apps to free some.
+
+It's a release build (the JavaScript is inside), for phones (`arm64-v8a`) and
+emulators (`x86_64`), signed with a generated debug key. Enough to install it,
+not to publish it.
+
+To install it on a phone, open the URL from the phone's browser (computer and phone
+on the same network: `http://<computer-LAN-IP>:8081/apk/area.apk`) and allow the
+browser to install unknown apps. Or, with USB debugging: `adb install area.apk`.
+Then set the server address as described below.
+
 ## Run
 
 ```sh

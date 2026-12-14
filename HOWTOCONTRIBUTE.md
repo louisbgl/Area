@@ -30,8 +30,8 @@ use `NodeContext()`.
 ## Add a service and a reaction
 
 1. Put the implementation in a module for the service, for example
-   `server/src/area_server/services/<service>.py`. Create that package when adding
-   the first actual service. Keep service-specific code out of the catalogue.
+   `server/src/area_server/services/<service>.py`. `services/ntfy.py` is a real,
+   small example. Keep service-specific code out of the catalogue.
 2. Define its parameters and implement `ReactionDefinition`. Here is a minimal
    local-only example; it does not send anything to an external service:
 
@@ -74,18 +74,50 @@ use `NodeContext()`.
 
    ```python
    registry.register_service(
-       ServiceDefinition("local", "Local", "Local operations", "none")
+       ServiceDefinition("local", "Local", "Local operations")
    )
    registry.register_node(Echo())
    ```
 
-   Register a service once, before its nodes. Use `auth="oauth2"` for services
-   requiring OAuth2. Registration rejects unknown services and duplicate ids.
+   Register a service once, before its nodes. A service users must connect gets an
+   `oauth=OAuth2Config(...)`: see [Add an OAuth2 service](#add-an-oauth2-service).
+   Registration rejects unknown services and duplicate ids.
    The registry is created once per application startup in `main.py`.
 
 4. Start the server and inspect `GET /about.json` (public, no token). The service
    appears with `local.echo` under `reactions`, its required `message` parameter
    and declared output. No change to the route or workflow graph is needed.
+
+## Add an OAuth2 service
+
+The connection flow is generic (`connections/`): a service only brings its config.
+
+```python
+ServiceDefinition(
+    "example",
+    "Example",
+    "What it does",
+    oauth=OAuth2Config(
+        authorize_url="https://example.com/oauth/authorize",
+        token_url="https://example.com/oauth/token",
+        scopes=("issues:read",),
+        revoke=rfc7009("https://example.com/oauth/revoke"),
+        fetch_account=example.fetch_login,
+    ),
+)
+```
+
+| Field | Rule | Otherwise |
+| --- | --- | --- |
+| `scopes` | The narrowest that work. Write down why in [docs/SERVICES.md](docs/SERVICES.md). | Users consent to more than we use, and a leaked token can do more. |
+| `revoke` | `rfc7009(url)` if the provider follows RFC 7009, your own function if not, `None` if it can't revoke. Raise `ProviderError` on failure. | Disconnecting leaves a live token at the provider. |
+| `fetch_account` | Optional. Returns the name shown as "connected as ...". Raise `ProviderError` on failure. | Any other exception fails the whole connection for a display name. |
+
+1. Register an app at the provider, with the callback `<PUBLIC_URL>/connections/<service>/callback`.
+2. Set `<SERVICE>_CLIENT_ID` and `<SERVICE>_CLIENT_SECRET` (service id in capitals) in `.env`.
+   Add both to `.env.example` and to the `server` environment in `docker-compose.yml`.
+   Without them, `start` answers `503 service_unavailable`.
+3. Test it like `server/tests/test_connections.py`: a fake provider behind `httpx2.MockTransport`.
 
 ## Add an action
 
@@ -103,11 +135,15 @@ async def poll(
 `catalogue.nodes`. Polling is the initial detection contract:
 
 - `cursor is None`: establish a baseline without returning existing events.
-  Cover all pages, not only the first page.
+  It must cover every existing event: read every page, unless the provider's order
+  proves nothing older can be new (GitHub's first page holds the highest issue number).
 - Otherwise, return new events and the next cursor. Each `Event` carries a stable
   service event `id` and an `output` dictionary matching the declared outputs.
+- Fetch every relevant page before returning a batch. If any page fails, raise
+  without returning a partial batch or advancing the saved boundary. Cover equal
+  timestamps and overlapping pages in the service's tests.
 - Return JSON-serializable cursor state. Do not write to the database or start runs
-  inside `poll`. The future hook runner owns deduplication, persistence and scheduling,
+  inside `poll`. The hook runner owns deduplication, persistence and scheduling,
   and saves the cursor only after processing all events.
 
 Register the instance with `register_node`; it appears under `actions` automatically.
@@ -126,7 +162,8 @@ For each new action or reaction, test valid and invalid parameters, outputs and
 failure propagation. Mock external calls; exercise the implementation through
 the registry. Check that the generated parameter schema and outputs appear in
 `/about.json`. `server/tests/test_node_registry.py` demonstrates this with test-only
-nodes; no example service is enabled in the application.
+nodes, and `server/tests/test_ntfy.py` with a real reaction and a fake HTTP server
+(`httpx2.MockTransport`). Server URLs come from config, never from params.
 
 Run the server checks from `server/`:
 
@@ -137,7 +174,49 @@ uv run mypy src tests
 uv run pytest
 ```
 
-The complete test suite requires Docker for database tests. The catalogue does not
-execute workflows: engine execution, hook scheduling and real service integrations
-are separate issues. Adding a node should touch its implementation, registration
-and tests, without changing the engine or the `/about.json` route.
+The complete test suite requires Docker for database tests. Adding a node should
+touch its implementation, registration and tests, without changing the engine or
+the `/about.json` route.
+
+## Execute a workflow
+
+`workflows/engine.py` exposes `execute_workflow(db, workflow, graph, event, registry,
+contexts=None)`. The caller supplies the saved workflow, its validated compiled
+graph, an `Event`, and optional `NodeContext` instances keyed by service id. Use a
+dedicated `AsyncSession` with `expire_on_commit=False`: the engine commits its own
+progress. It returns the persisted `Run`.
+
+The engine copies the workflow definition and event output into a running run,
+then walks from `trigger`. The trigger publishes the event without polling.
+Reactions resolve key paths, validate the resolved parameters, then execute through
+the registry. Conditions resolve both operands and follow only `then` or `else`.
+An empty chosen branch ends the run successfully.
+
+Each visited node gets a `RunStep` in execution order, including the trigger and
+condition (whose output is `{"result": true}` or `{"result": false}`). Unvisited
+nodes have no step. Each completed step is committed with its output or error and
+UTC start/end dates. A node failure marks both the step and run as failed and stops
+execution, preserving previous successes. Database failures propagate to the caller.
+Service implementations must keep credentials out of their errors and outputs.
+
+This function has no HTTP endpoint, scheduler, polling, deduplication or retries.
+Those remain the caller's responsibility; calling it twice creates two runs.
+
+## Background detection
+
+The API starts `hooks/runner.py` in its lifespan. `HOOK_POLL_INTERVAL` configures
+seconds between cycles (default 30); `HOOK_RUNNER_ENABLED=false` disables it.
+`poll_once(sessions, registry)` runs one cycle directly for deterministic tests.
+The PostgreSQL advisory lock permits one active cycle across API processes.
+
+The runner calls each enabled workflow's action with its user's credentials and
+saved cursor, creates seen-event records and pending runs atomically, then calls
+`execute_run(db, run, graph, registry, contexts)` on those existing runs. This avoids
+the second run that calling `execute_workflow` would create. Only pending runs can
+start. On restart, previously running runs fail as interrupted and are not replayed.
+
+Test with `uv run pytest tests/test_hook_runner.py tests/test_hook_lifecycle.py`
+from `server/`, with Docker running. Tests use a fake paginated provider and real
+PostgreSQL: no OAuth account or external API call is needed.
+See [ADR 0006](docs/adr/0006-background-polling.md) for baseline, cursor, crash and
+external-effect guarantees, and the planned GitHub polling contract.

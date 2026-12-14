@@ -36,7 +36,7 @@ WorkflowFk = Annotated[UUID, mapped_column(ForeignKey("workflows.id", ondelete="
 
 
 @cache
-def _sessions() -> async_sessionmaker[AsyncSession]:
+def session_factory() -> async_sessionmaker[AsyncSession]:
     # Created on first use: the engine only connects when a query runs
     return async_sessionmaker(
         create_async_engine(os.environ["DATABASE_URL"]), expire_on_commit=False
@@ -45,7 +45,7 @@ def _sessions() -> async_sessionmaker[AsyncSession]:
 
 async def get_session() -> AsyncIterator[AsyncSession]:
     """One session per request. Nothing is saved unless the route commits."""
-    async with _sessions()() as session:
+    async with session_factory()() as session:
         yield session
 
 

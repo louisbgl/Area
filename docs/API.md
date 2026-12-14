@@ -10,7 +10,7 @@ The contract between the server and the two clients.
 
 ## Status
 
-Every route exists, but each one returns `501 not_implemented` for now. Payloads, status codes and errors are fixed, so clients can be built against the spec today.
+Every route exists. Those not built yet return `501 not_implemented`. Payloads, status codes and errors are fixed, so clients can be built against the spec today.
 
 ## Conventions
 
@@ -80,22 +80,45 @@ sequenceDiagram
     S-->>C: {authorize_url}
     C->>P: open authorize_url in browser
     P->>S: GET .../callback?code&state
-    S->>P: exchange code (server side)
     S-->>C: 302 redirect_uri?...
+    C->>S: POST .../exchange or .../complete (OAuth2 connection)
 ```
 
 | | OIDC login | Connect a service (OAuth2) |
 | --- | --- | --- |
 | Start | `POST /auth/oidc/{provider}/start` (public) | `POST /connections/{service}/start` (needs a token) |
-| Callback | `GET /auth/oidc/{provider}/callback` | `GET /connections/{service}/callback` |
-| Back on the client | `redirect_uri?code=<one-time code>` | `redirect_uri?status=connected` or `?status=error&error=<code>` |
-| Then | `POST /auth/oidc/exchange {code}` returns tokens | Refresh `GET /connections` |
+| Callback | `GET /auth/oidc/{provider}/callback` | `GET /connections/{service}/callback`. Saves nothing. |
+| Back on the client | `redirect_uri?code=<one-time code>` | `redirect_uri?state=...&code=...`, or `?error=access_denied` / `?error=provider_error` |
+| Then | `POST /auth/oidc/exchange {code}` returns tokens | `POST /connections/{service}/complete {state, code}` (needs a token) returns the connection |
 
 Why `start` is a `POST` that returns a URL, instead of a link to open: a browser redirect can't carry the `Authorization` header. The server binds `state` to the logged-in user during `start`, then the client opens the URL.
 
 Why a one-time code and not tokens in the redirect: URLs end up in browser history and logs. The code is single-use and short-lived.
 
-`redirect_uri` must be in a server-side allow list (web origin + mobile deep link scheme). Otherwise the server answers `400 redirect_uri_not_allowed`.
+`redirect_uri` must be in a server-side allow list (`REDIRECT_URIS`: web page + mobile deep link), compared exactly. Otherwise the server answers `400 redirect_uri_not_allowed`.
+
+#### Connecting a service
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| The callback saves no token. The client finishes with `complete`, and the server checks that its user is the one who started. | The callback is a browser redirect: it carries no token, so the server can't tell who is at the browser. See the attack below. | Anyone can attach someone else's GitHub account to their own AREA account. |
+| A `state` is 32 random bytes, stored hashed, valid 10 minutes, and used once: `complete` deletes it before anything else, even when it fails. | A leaked or replayed `state` is useless. | An attacker gets as many tries as they want with one `state`. |
+| PKCE (S256) on every flow. The verifier never leaves the server. | A `code` is useless without the verifier, even though it passes through the client. | A `code` read in a URL or a log is enough to get the tokens. |
+| `redirect_uri` is compared exactly to the allow list. | `https://app.example.evil.io` starts with `https://app.example`. | The provider sends the `code` to a site the attacker controls. |
+| Connecting again replaces the tokens. | The old ones may be revoked or expired. | The user is stuck with a dead token. |
+| Disconnecting revokes the token at the provider when it can, deletes it whatever happens, and disables the user's workflows that use the service. | The user asked us to forget it. A workflow without its tokens can't run. `PATCH` enables it again once the service is reconnected. | A provider error leaves the user unable to disconnect, or the workflows fail on every event. |
+| Client id and secret come from `<SERVICE>_CLIENT_ID` and `<SERVICE>_CLIENT_SECRET`. Not set: `503 service_unavailable`. The service stays in `about.json`. | Saved workflows don't depend on the server config. | Hiding the service would make saved workflows invalid. |
+
+**The attack `complete` stops.** Alice already authorized AREA on GitHub, so GitHub skips the consent screen for her.
+
+1. Mallory, logged in to AREA, starts a GitHub connection. The `state` in the `authorize_url` belongs to her.
+2. She sends that URL to Alice, who opens it.
+3. GitHub sends Alice's browser to our callback with a `code` for **Alice's** GitHub account and Mallory's `state`.
+4. If the callback saved the tokens, they would go to the owner of the `state`: Mallory now runs workflows on Alice's GitHub.
+
+With `complete`, Alice's client sends the `code` with Alice's access token. The `state` belongs to Mallory: `400 invalid_state`, and the `state` is used up. Mallory never sees the `code`: it only went to Alice's browser, then to an allowed `redirect_uri`.
+
+**Known limits:** no token refresh yet (#47). Tokens are stored in clear until SEC-CRYPTO (#50). One account per service per user.
 
 ## Catalogue: `GET /about.json`
 
@@ -139,8 +162,8 @@ by a dot. Each node supplies a Pydantic `params_model`; its JSON Schema is gener
 by `to_catalogue`, rather than maintained separately. Duplicate ids are refused.
 Conditions are registered by their operator, with case-sensitive string comparisons.
 
-Until actual services and OIDC providers are implemented, their lists are empty;
-the catalogue does not advertise example integrations. The four condition operators
+The services, and why they ask for the access they do, are in [SERVICES.md](SERVICES.md).
+The OIDC provider list stays empty until OIDC login (#40). The four condition operators
 are registered at startup and can already be evaluated independently of the engine.
 
 ## Workflows
@@ -156,14 +179,14 @@ A workflow is saved **whole**, in one `POST` or `PUT`. The server needs the whol
   "enabled": true,
   "trigger": { "type": "github.new_issue", "params": { "repo": "owner/repo" } },
   "steps": [
-    { "id": "notify", "type": "ntfy.send", "params": { "message": "New issue: {{ trigger.title }}" } }
+    { "id": "notify", "type": "ntfy.send", "params": { "topic": "my-hard-topic", "message": "New issue: {{ trigger.title }}" } }
   ],
   "condition": {
     "id": "is_bug",
-    "left": "{{ trigger.label }}",
-    "operator": "equals",
+    "left": "{{ trigger.labels }}",
+    "operator": "contains",
     "right": "bug",
-    "then": [ { "id": "card", "type": "trello.create_card", "params": { "title": "{{ trigger.title }}" } } ],
+    "then": [ { "id": "alert", "type": "ntfy.send", "params": { "topic": "my-hard-topic", "message": "Bug: {{ trigger.url }}", "priority": "high" } } ],
     "else": []
   }
 }
@@ -185,16 +208,24 @@ Also checked by the model:
 
 - Node ids match `^[a-z][a-z0-9_]{0,31}$` and are unique. `trigger` is reserved: the trigger is referenced as `{{ trigger.<key> }}`.
 - At least one reaction in total. A trigger alone does nothing.
+- **An empty branch is valid** (`"else": []` above). It means "do nothing": the natural way to say "only when X".
 - `params` values are JSON scalars (string, number, boolean). Key paths only go in strings.
 
-Checked on save by the server, because these need the catalogue. Not done yet:
+Checked on save by the server, because these need the catalogue (`workflows/validation.py`). Each check has its own `errors[].code`:
 
-- `type` exists in `about.json` (an action for `trigger`, a reaction elsewhere).
-- `params` match the node's JSON Schema.
-- Every key path points to `trigger` or an **earlier** node, and to a key that node declares in `outputs`. Earlier means: `steps` before it, then, inside a branch, the nodes before it in that same branch.
-- Every service used is connected (`service_not_connected`).
+| Check | Code |
+| --- | --- |
+| `type` exists in `about.json` | `unknown_node_type` |
+| An action for `trigger`, a reaction elsewhere | `wrong_node_kind` |
+| `params` match the node's JSON Schema | Pydantic's type, e.g. `missing`, `extra_forbidden`, `int_parsing` |
+| Key paths are written `{{ node.key }}` | `invalid_key_path` |
+| Every key path points to an existing node, and to a key it declares in `outputs` | `unknown_key_path` |
+| ... and that node is `trigger` or an **earlier** node: `steps` before it, then, inside a branch, the nodes before it in that same branch | `unavailable_key_path` |
+| Every OAuth2 service used is connected | `service_not_connected` |
 
-Validation errors come back as `422`. `errors[].loc` points to the field, for example `steps.0.params.message`, so the builder can highlight it.
+A param holding a key path, e.g. `"priority": "{{ trigger.level }}"`, only gets its value when the workflow runs: its format (pattern, enum, number) is checked then, after substitution. On save, it must still be a param the node declares.
+
+Validation errors come back as `422 validation_failed` with every error at once. `errors[].loc` points to the field, for example `steps.0.params.message`, so the builder can highlight it.
 
 Inside the server, this document is turned into a graph (nodes + edges) right after validation. The engine and the key path checks only read that graph, so a future format (nested conditions, merging branches) won't need a new engine. See [ADR 0005](adr/0005-workflow-graph.md).
 
@@ -203,8 +234,8 @@ Inside the server, this document is turned into a graph (nodes + edges) right af
 `workflows/substitution.py` provides `substitute_params(params, outputs)`. The caller
 supplies the step's parameters and outputs indexed by node id, for example
 `{"trigger": {"title": "Login broken"}}`. It returns a new parameter dictionary;
-neither input is modified. Resolve references before validating the node's parameters
-and executing it. This helper is available now; engine integration belongs to #35.
+neither input is modified. The engine resolves references before validating the node's
+parameters and executing it.
 
 - `"New issue: {{ trigger.title }}"` becomes `"New issue: Login broken"`.
 - References use `{{ node.key }}`, with optional whitespace around the path.
@@ -221,16 +252,11 @@ and executing it. This helper is available now; engine integration belongs to #3
 - Substitution runs once. Inserted values are literal text, including `{{ ... }}`,
   backslashes or code-looking content. No evaluation, filters or expressions.
 - Complete `{{ ... }}` placeholders with invalid syntax raise `ValueError`.
-  Incomplete delimiters remain literal text. Save-time checks of declared outputs
-  and allowed predecessor nodes remain the responsibility of #26.
+  Incomplete delimiters remain literal text. Declared outputs and allowed
+  predecessor nodes are already checked on save (table above).
 
-The same helper can resolve a condition's `left` and `right` operands before
-evaluation so the missing-value rule stays identical across all nodes.
-
-### Decisions to confirm as a team
-
-- **Empty branch is valid** (`"else": []` above). It means "do nothing". It's the natural way to say "only when X". *Proposed, not decided.*
-- **Disconnecting a service disables the workflows that use it.** `PATCH` to re-enable returns `409 service_not_connected` until it's connected again. *Proposed.*
+The engine resolves a condition's `left` and `right` operands with the same helper,
+so the missing-value rule is identical across all nodes.
 
 ### Endpoints
 
@@ -249,10 +275,44 @@ Another user's workflow returns `404`, not `403`, so ids can't be probed.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `GET` | `/workflows/{id}/runs?limit=20&cursor=` | Newest first. Follow `next_cursor` until it is `null`. |
+| `GET` | `/workflows/{id}/runs?limit=20` | Newest first. Pass `next_cursor` as `cursor` until it is `null`. |
 | `GET` | `/runs/{id}` | Trigger output, branch taken, then each step with its status, output and error. |
 
-Run status: `pending` (saved, not started yet), `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`, `skipped`. What makes a run `failed` belongs to the failure-semantics doc (still open in [ARCHITECTURE.md](ARCHITECTURE.md)).
+Run status: `pending` (saved, not started yet), `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`. `skipped` is in the schema but never used today: a node the run never reached has no step at all.
+
+### What a failure does to a run
+
+A run keeps a copy of the workflow and of the trigger's output from when it was created, so editing the workflow later doesn't change what an old run shows.
+
+| What happens | Step | Run | Nodes after it |
+| --- | --- | --- | --- |
+| A reaction raises (service down, refused call) | `failed`, with the error | `failed`, same error | Not run, no step |
+| A key path has no value at runtime (missing node, key or null) | `failed`, the reaction is never called | `failed` | Not run |
+| A param is invalid after substitution (e.g. a pattern) | `failed`, the reaction is never called | `failed` | Not run |
+| An OAuth2 service has no token anymore | `failed`, the reaction is never called | `failed` | Not run |
+| The condition can't be evaluated (missing value) | `failed` | `failed` | No branch is taken |
+| The server stops before a run starts | none yet | stays `pending`, runs at the next cycle | |
+| The server stops during a run | the steps already saved | `failed`: "Execution interrupted; external effects may have occurred. Not retried." | Not run |
+| The trigger's check fails (provider down, rate limit) | no run is created | | The cursor isn't moved: the same events are found at the next check |
+
+Rules behind the table:
+
+- **The first failure stops the run.** A later reaction may depend on an earlier one's output, and a half-run workflow is easier to understand than one that skipped a step silently.
+- **Nothing is undone.** A notification already sent stays sent: external effects can't be rolled back in general, and the steps show exactly which ones happened.
+- **No retry, no replay.** A failed run stays failed, and an interrupted run is never run again, because its last reaction may already have had its effect. Retrying safely is ENG-RETRY (#45, Final).
+- **Errors are shown to the user** as `<exception type>: <message>`. Nodes must keep secrets out of their messages: the ntfy nodes never include the topic, for example.
+
+Both routes are scoped to the workflow owner. Missing resources and another user's
+resources return `404`. An owned workflow with no runs returns an empty page.
+
+Pages contain at most `limit` items (1–100, default 20), ordered by `created_at`
+and then id, both descending. Cursors are opaque and specific to the workflow;
+malformed cursors return `422 validation_failed` with an error at `cursor`.
+New runs appear on a fresh first page, without shifting subsequent pages.
+
+Summaries include `created_at`; `started_at` is null until execution starts and
+`finished_at` is null until it ends. Details include the run's `error` and steps
+in execution order. A step's `output` can be null when it failed before publishing.
 
 ## Errors
 
@@ -283,8 +343,11 @@ Every 4xx/5xx response has this body, with `Content-Type: application/problem+js
 | `email_unavailable` | 503 | The confirmation email could not be sent. Nothing was saved, try again. |
 | `invalid_token` | 400 / 401 | Bad confirmation or refresh token. |
 | `redirect_uri_not_allowed` | 400 | `redirect_uri` not in the allow list. |
+| `invalid_state` | 400 | OAuth2 `state` unknown, expired, already used, of another service, or started by another user. |
+| `provider_error` | 502 | The third-party service refused the code or didn't answer. Start again. |
+| `service_unavailable` | 503 | The server has no client id or secret for this service. |
 | `not_found` | 404 | Unknown resource, or one the user doesn't own. |
-| `service_not_connected` | 409 / 422 | Enable or save a workflow that uses a service that is not connected. |
+| `service_not_connected` | 409 | Enable a workflow that uses a service that is not connected. On save, it's an `errors[].code` of `validation_failed`, on the node's `type`. |
 | `not_implemented` | 501 | Route not built yet (temporary). |
 
 ## Running it

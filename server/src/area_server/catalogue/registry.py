@@ -1,11 +1,16 @@
 """In-memory catalogue populated explicitly when the server starts."""
 
+import os
 from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from typing import Annotated, Any, Literal, cast, get_args
+
+from fastapi import Depends, Request
 
 from area_server.catalogue.conditions import Comparison
 from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
 from area_server.catalogue.schemas import ConditionOperator
+from area_server.connections.oauth2 import OAuth2Config
+from area_server.services import github, ntfy
 
 
 @dataclass(frozen=True)
@@ -13,7 +18,12 @@ class ServiceDefinition:
     id: str
     name: str
     description: str
-    auth: Literal["oauth2", "none"]
+    oauth: OAuth2Config | None = None
+    """How users connect it. `None`: nothing to connect, its nodes work for anyone."""
+
+    @property
+    def auth(self) -> Literal["oauth2", "none"]:
+        return "none" if self.oauth is None else "oauth2"
 
 
 class NodeRegistry:
@@ -54,4 +64,22 @@ def create_registry() -> NodeRegistry:
     for operator in get_args(ConditionOperator):
         registry.register_condition(operator, Comparison(operator))
     # Register actual services and their nodes here as they are implemented.
+    registry.register_service(
+        ServiceDefinition("github", "GitHub", "Issues of public repositories", github.OAUTH)
+    )
+    registry.register_node(github.NewIssue())
+    registry.register_service(
+        ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
+    )
+    ntfy_url = os.getenv("NTFY_URL", ntfy.DEFAULT_URL)
+    registry.register_node(ntfy.SendNotification(ntfy_url))
+    registry.register_node(ntfy.MessageReceived(ntfy_url))
     return registry
+
+
+def get_registry(request: Request) -> NodeRegistry:
+    """The registry `main.py` creates at startup. Tests override this dependency."""
+    return cast(NodeRegistry, request.app.state.node_registry)
+
+
+RegistryDep = Annotated[NodeRegistry, Depends(get_registry)]
