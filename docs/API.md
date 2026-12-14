@@ -278,10 +278,22 @@ Another user's workflow returns `404`, not `403`, so ids can't be probed.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `GET` | `/workflows/{id}/runs?limit=20&cursor=` | Newest first. Follow `next_cursor` until it is `null`. |
+| `GET` | `/workflows/{id}/runs?limit=20` | Newest first. Pass `next_cursor` as `cursor` until it is `null`. |
 | `GET` | `/runs/{id}` | Trigger output, branch taken, then each step with its status, output and error. |
 
 Run status: `pending` (saved, not started yet), `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`, `skipped`. What makes a run `failed` belongs to the failure-semantics doc (still open in [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+Both routes are scoped to the workflow owner. Missing resources and another user's
+resources return `404`. An owned workflow with no runs returns an empty page.
+
+Pages contain at most `limit` items (1–100, default 20), ordered by `created_at`
+and then id, both descending. Cursors are opaque and specific to the workflow;
+malformed cursors return `422 validation_failed` with an error at `cursor`.
+New runs appear on a fresh first page, without shifting subsequent pages.
+
+Summaries include `created_at`; `started_at` is null until execution starts and
+`finished_at` is null until it ends. Details include the run's `error` and steps
+in execution order. A step's `output` can be null when it failed before publishing.
 
 ## Errors
 
