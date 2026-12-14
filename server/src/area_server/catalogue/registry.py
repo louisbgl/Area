@@ -65,13 +65,13 @@ def create_registry() -> NodeRegistry:
         registry.register_condition(operator, Comparison(operator))
     # Register actual services and their nodes here as they are implemented.
     registry.register_service(
-        ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
-    )
-    registry.register_node(ntfy.SendNotification(os.getenv("NTFY_URL", ntfy.DEFAULT_URL)))
-    registry.register_service(
         ServiceDefinition("github", "GitHub", "Issues of public repositories", github.OAUTH)
     )
     registry.register_node(github.NewIssue())
+    registry.register_service(
+        ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
+    )
+    registry.register_node(ntfy.SendNotification(os.getenv("NTFY_URL", ntfy.DEFAULT_URL)))
     return registry
 
 
