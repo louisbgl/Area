@@ -135,7 +135,8 @@ async def poll(
 `catalogue.nodes`. Polling is the initial detection contract:
 
 - `cursor is None`: establish a baseline without returning existing events.
-  Cover all pages, not only the first page.
+  It must cover every existing event: read every page, unless the provider's order
+  proves nothing older can be new (GitHub's first page holds the highest issue number).
 - Otherwise, return new events and the next cursor. Each `Event` carries a stable
   service event `id` and an `output` dictionary matching the declared outputs.
 - Fetch every relevant page before returning a batch. If any page fails, raise

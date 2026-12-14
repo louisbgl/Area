@@ -58,8 +58,8 @@ class ActionDefinition[Params: BaseModel](NodeDefinition[Params]):
         """Return detected events and next state; do not persist or start runs.
 
         A missing cursor means initialization: establish a baseline without
-        emitting existing events. Cover every page both for the baseline and for
-        subsequent checks; return one batch only after all pages succeed. Event
+        emitting existing events. The baseline covers every existing event and each
+        check every new one; return one batch only after all pages succeed. Event
         ids must remain stable across pages and checks for the same trigger.
         Polling is the initial detection contract.
         """

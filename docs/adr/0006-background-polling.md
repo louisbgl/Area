@@ -43,9 +43,12 @@ not provider exception text or tokens.
 
 | Service | Detection | Event identity and pagination |
 | --- | --- | --- |
-| ntfy | None: reaction only | No trigger to poll |
-| GitHub (#54, not implemented here) | Planned polling | Use the stable issue id, not its title. The action must fetch every page and define its cursor boundary, including events with equal timestamps. |
+| ntfy (`ntfy.message_received`) | Polling the topic's cache | ntfy's message id. ntfy may resend a few messages; the runner drops them by id. |
+| GitHub (`github.new_issue`) | Polling, with ETag | The issue's global id. The cursor is the highest issue number seen: numbers only go up. |
 | Future actions | Polling through `ActionDefinition.poll` | Stable id within the configured trigger, complete baseline and complete incremental batches required |
+
+Each action's details are in [SERVICES.md](../SERVICES.md). *Updated 2026-12-14 when
+both actions landed; the decision itself is unchanged.*
 
 The runner does not know provider pagination or HTTP details. A poll must return
 only after **all** relevant pages succeed. It must not move its lower boundary
@@ -55,8 +58,10 @@ Its service issue must test these rules with the provider's actual API behavior.
 
 ### First activation and reactivation
 
-No `HookState` means initialization. The action receives `cursor=None`, scans all
-existing pages and returns a baseline without events. The runner also discards
+No `HookState` means initialization. The action receives `cursor=None` and returns a
+baseline without events, which must cover **every** existing event. Reading every page
+is the default way. An action may read less only when the provider's order proves
+nothing older can be new: GitHub's first page holds the highest issue number. The runner also discards
 events returned during initialization defensively. Detection starts at that baseline,
 not at the instant the user clicked enable.
 
