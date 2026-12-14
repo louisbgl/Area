@@ -9,6 +9,7 @@ from fastapi import Depends, Request
 from area_server.catalogue.conditions import Comparison
 from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
 from area_server.catalogue.schemas import ConditionOperator
+from area_server.connections.oauth2 import OAuth2Config
 from area_server.services import ntfy
 
 
@@ -17,7 +18,12 @@ class ServiceDefinition:
     id: str
     name: str
     description: str
-    auth: Literal["oauth2", "none"]
+    oauth: OAuth2Config | None = None
+    """How users connect it. `None`: nothing to connect, its nodes work for anyone."""
+
+    @property
+    def auth(self) -> Literal["oauth2", "none"]:
+        return "none" if self.oauth is None else "oauth2"
 
 
 class NodeRegistry:
@@ -59,7 +65,7 @@ def create_registry() -> NodeRegistry:
         registry.register_condition(operator, Comparison(operator))
     # Register actual services and their nodes here as they are implemented.
     registry.register_service(
-        ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers", "none")
+        ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
     )
     registry.register_node(ntfy.SendNotification(os.getenv("NTFY_URL", ntfy.DEFAULT_URL)))
     return registry

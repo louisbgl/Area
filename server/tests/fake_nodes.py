@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import Any, Literal
 
+import httpx2
 from pydantic import BaseModel, ConfigDict
 
 from area_server.catalogue.nodes import (
@@ -13,6 +14,27 @@ from area_server.catalogue.nodes import (
 )
 from area_server.catalogue.registry import NodeRegistry, ServiceDefinition
 from area_server.catalogue.schemas import OutputKey
+from area_server.connections.oauth2 import OAuth2Config, ProviderError, rfc7009
+
+HUB_URL = "https://hub.example"
+
+
+async def hub_account(http: httpx2.AsyncClient, access_token: str) -> str | None:
+    response = await http.get(
+        f"{HUB_URL}/user", headers={"Authorization": f"Bearer {access_token}"}
+    )
+    if response.is_error:
+        raise ProviderError(f"User endpoint refused: {response.status_code}")
+    return str(response.json()["login"])
+
+
+HUB_OAUTH = OAuth2Config(
+    authorize_url=f"{HUB_URL}/authorize",
+    token_url=f"{HUB_URL}/token",
+    scopes=("issues:read", "comments:write"),
+    revoke=rfc7009(f"{HUB_URL}/revoke"),
+    fetch_account=hub_account,
+)
 
 
 class IssueParams(BaseModel):
@@ -64,8 +86,8 @@ class Comment(Send):
 
 def fake_registry() -> NodeRegistry:
     registry = NodeRegistry()
-    registry.register_service(ServiceDefinition("hub", "Hub", "OAuth service", "oauth2"))
-    registry.register_service(ServiceDefinition("local", "Local", "No auth", "none"))
+    registry.register_service(ServiceDefinition("hub", "Hub", "OAuth service", HUB_OAUTH))
+    registry.register_service(ServiceDefinition("local", "Local", "No auth"))
     registry.register_node(NewIssue())
     registry.register_node(Send())
     registry.register_node(Comment())
