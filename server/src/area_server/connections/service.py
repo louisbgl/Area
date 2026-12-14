@@ -40,7 +40,7 @@ def _invalid_state() -> ApiError:
     return ApiError(400, "invalid_state", "Unknown, expired or already used state")
 
 
-def _oauth(registry: NodeRegistry, service_id: str) -> tuple[str, OAuth2Config]:
+def _connectable(registry: NodeRegistry, service_id: str) -> tuple[str, OAuth2Config]:
     """The registered service's own id, and its config. Code past this point uses that id,
     never the one from the URL: it can be logged safely."""
     service = registry.services.get(service_id)
@@ -93,7 +93,7 @@ async def start(
     db: AsyncSession, registry: NodeRegistry, user_id: UUID, service_id: str, redirect_uri: str
 ) -> str:
     """The provider's authorize URL, for the client to open in a browser."""
-    service_id, config = _oauth(registry, service_id)
+    service_id, config = _connectable(registry, service_id)
     ensure_allowed(redirect_uri)
     client = _credentials(service_id)
     state = secrets.token_urlsafe(32)
@@ -147,7 +147,7 @@ async def complete(
     code: str,
 ) -> schemas.Connection:
     """Exchanges the code and saves the tokens, for the user who started the flow only."""
-    service_id, config = _oauth(registry, service_id)
+    service_id, config = _connectable(registry, service_id)
     client = _credentials(service_id)
     # One statement, committed before anything can fail: a state is tried once
     started = (
