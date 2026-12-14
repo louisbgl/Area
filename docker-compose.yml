@@ -29,6 +29,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://area:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/area
       SMTP_HOST: mail
       SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.localhost>}
       CONFIRM_URL: ${CONFIRM_URL:-http://localhost:8081/confirm}
       NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
     depends_on:
