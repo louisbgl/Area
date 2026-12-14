@@ -350,6 +350,28 @@ Every 4xx/5xx response has this body, with `Content-Type: application/problem+js
 | `service_not_connected` | 409 | Enable a workflow that uses a service that is not connected. On save, it's an `errors[].code` of `validation_failed`, on the node's `type`. |
 | `not_implemented` | 501 | Route not built yet (temporary). |
 
+## Health: `GET /health`
+
+Public. Says which dependency is down, in under a second (SYS-HEALTH).
+
+| Check | How | Required |
+| --- | --- | --- |
+| `database` | `SELECT 1` | Yes |
+| `hook_runner` | Its last finished cycle is less than 2 × `HOOK_POLL_INTERVAL` + 10 s old. `disabled` when `HOOK_RUNNER_ENABLED=false`. | Yes |
+| `auth_providers.<service>` | `HEAD` on the service's `authorize_url`. Any answer under 500 means reachable. `not_configured` without client id and secret. | No |
+
+`status` is `down` (HTTP 503) when a required check is down, `degraded` (HTTP 200) when an optional one is, `ok` otherwise. The 503 has the same body as the 200: it's a report, not a problem+json error. The `server` container's Docker healthcheck calls it.
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| Every check runs at the same time, each with an 800 ms timeout. | A hanging dependency must not hang the report. asyncpg waits 60 s to connect by default. | The endpoint is slowest exactly when someone needs it. |
+| A check reports a code (`timeout`, `unreachable`, `stale`, `http_<status>`), never a message. | The route is public. | A driver's error message can hold a host, a user or a URL. |
+| A provider's result is reused for 30 s. | Anyone can call the route. | Anyone can make the server call GitHub as often as they like. |
+| Only a runner cycle that finished counts. | A loop that fails every cycle runs, but detects nothing. | The runner shows `up` while no workflow fires. |
+| A provider down only degrades. | The API and the other services still work. | GitHub's outage would mark our server down, and Docker would flag it unhealthy for nothing. |
+
+**Known limit:** a runner that died is reported up to 70 s later (two default intervals plus the grace).
+
 ## Running it
 
 With Docker, from the repo root:
@@ -370,5 +392,4 @@ uv run pytest
 ## Not covered yet
 
 - Schemathesis run against the live server (needs real handlers first).
-- `/health` (only if we pick SYS-HEALTH).
 - Endpoints for whichever additional features we pick (admin, dead letter, export, ...).
