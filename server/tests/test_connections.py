@@ -431,7 +431,9 @@ def test_disconnect_deletes_even_when_revocation_fails(
     connect(client, alice)
     hub.revoke = (503, {})
 
-    assert client.delete("/connections/hub", headers=alice).status_code == 204
+    response = client.delete("/connections/hub", headers=alice)
+
+    assert response.status_code == 204
     assert connections(db_url) == []
 
 
