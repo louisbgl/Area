@@ -179,14 +179,14 @@ A workflow is saved **whole**, in one `POST` or `PUT`. The server needs the whol
   "enabled": true,
   "trigger": { "type": "github.new_issue", "params": { "repo": "owner/repo" } },
   "steps": [
-    { "id": "notify", "type": "ntfy.send", "params": { "message": "New issue: {{ trigger.title }}" } }
+    { "id": "notify", "type": "ntfy.send", "params": { "topic": "my-hard-topic", "message": "New issue: {{ trigger.title }}" } }
   ],
   "condition": {
     "id": "is_bug",
-    "left": "{{ trigger.label }}",
-    "operator": "equals",
+    "left": "{{ trigger.labels }}",
+    "operator": "contains",
     "right": "bug",
-    "then": [ { "id": "card", "type": "trello.create_card", "params": { "title": "{{ trigger.title }}" } } ],
+    "then": [ { "id": "alert", "type": "ntfy.send", "params": { "topic": "my-hard-topic", "message": "Bug: {{ trigger.url }}", "priority": "high" } } ],
     "else": []
   }
 }
@@ -208,6 +208,7 @@ Also checked by the model:
 
 - Node ids match `^[a-z][a-z0-9_]{0,31}$` and are unique. `trigger` is reserved: the trigger is referenced as `{{ trigger.<key> }}`.
 - At least one reaction in total. A trigger alone does nothing.
+- **An empty branch is valid** (`"else": []` above). It means "do nothing": the natural way to say "only when X".
 - `params` values are JSON scalars (string, number, boolean). Key paths only go in strings.
 
 Checked on save by the server, because these need the catalogue (`workflows/validation.py`). Each check has its own `errors[].code`:
@@ -233,8 +234,8 @@ Inside the server, this document is turned into a graph (nodes + edges) right af
 `workflows/substitution.py` provides `substitute_params(params, outputs)`. The caller
 supplies the step's parameters and outputs indexed by node id, for example
 `{"trigger": {"title": "Login broken"}}`. It returns a new parameter dictionary;
-neither input is modified. Resolve references before validating the node's parameters
-and executing it. This helper is available now; engine integration belongs to #35.
+neither input is modified. The engine resolves references before validating the node's
+parameters and executing it.
 
 - `"New issue: {{ trigger.title }}"` becomes `"New issue: Login broken"`.
 - References use `{{ node.key }}`, with optional whitespace around the path.
@@ -251,15 +252,11 @@ and executing it. This helper is available now; engine integration belongs to #3
 - Substitution runs once. Inserted values are literal text, including `{{ ... }}`,
   backslashes or code-looking content. No evaluation, filters or expressions.
 - Complete `{{ ... }}` placeholders with invalid syntax raise `ValueError`.
-  Incomplete delimiters remain literal text. Save-time checks of declared outputs
-  and allowed predecessor nodes remain the responsibility of #26.
+  Incomplete delimiters remain literal text. Declared outputs and allowed
+  predecessor nodes are already checked on save (table above).
 
-The same helper can resolve a condition's `left` and `right` operands before
-evaluation so the missing-value rule stays identical across all nodes.
-
-### Decisions to confirm as a team
-
-- **Empty branch is valid** (`"else": []` above). It means "do nothing". It's the natural way to say "only when X". *Proposed, not decided.*
+The engine resolves a condition's `left` and `right` operands with the same helper,
+so the missing-value rule is identical across all nodes.
 
 ### Endpoints
 
@@ -281,7 +278,29 @@ Another user's workflow returns `404`, not `403`, so ids can't be probed.
 | `GET` | `/workflows/{id}/runs?limit=20` | Newest first. Pass `next_cursor` as `cursor` until it is `null`. |
 | `GET` | `/runs/{id}` | Trigger output, branch taken, then each step with its status, output and error. |
 
-Run status: `pending` (saved, not started yet), `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`, `skipped`. What makes a run `failed` belongs to the failure-semantics doc (still open in [ARCHITECTURE.md](ARCHITECTURE.md)).
+Run status: `pending` (saved, not started yet), `running`, `succeeded`, `failed`. Step status: `succeeded`, `failed`. `skipped` is in the schema but never used today: a node the run never reached has no step at all.
+
+### What a failure does to a run
+
+A run keeps a copy of the workflow and of the trigger's output from when it was created, so editing the workflow later doesn't change what an old run shows.
+
+| What happens | Step | Run | Nodes after it |
+| --- | --- | --- | --- |
+| A reaction raises (service down, refused call) | `failed`, with the error | `failed`, same error | Not run, no step |
+| A key path has no value at runtime (missing node, key or null) | `failed`, the reaction is never called | `failed` | Not run |
+| A param is invalid after substitution (e.g. a pattern) | `failed`, the reaction is never called | `failed` | Not run |
+| An OAuth2 service has no token anymore | `failed`, the reaction is never called | `failed` | Not run |
+| The condition can't be evaluated (missing value) | `failed` | `failed` | No branch is taken |
+| The server stops before a run starts | none yet | stays `pending`, runs at the next cycle | |
+| The server stops during a run | the steps already saved | `failed`: "Execution interrupted; external effects may have occurred. Not retried." | Not run |
+| The trigger's check fails (provider down, rate limit) | no run is created | | The cursor isn't moved: the same events are found at the next check |
+
+Rules behind the table:
+
+- **The first failure stops the run.** A later reaction may depend on an earlier one's output, and a half-run workflow is easier to understand than one that skipped a step silently.
+- **Nothing is undone.** A notification already sent stays sent: external effects can't be rolled back in general, and the steps show exactly which ones happened.
+- **No retry, no replay.** A failed run stays failed, and an interrupted run is never run again, because its last reaction may already have had its effect. Retrying safely is ENG-RETRY (#45, Final).
+- **Errors are shown to the user** as `<exception type>: <message>`. Nodes must keep secrets out of their messages: the ntfy nodes never include the topic, for example.
 
 Both routes are scoped to the workflow owner. Missing resources and another user's
 resources return `404`. An owned workflow with no runs returns an empty page.

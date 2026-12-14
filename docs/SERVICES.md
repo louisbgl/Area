@@ -5,12 +5,30 @@ How to add one: [HOWTOCONTRIBUTE.md](../HOWTOCONTRIBUTE.md). The live list of ac
 
 | Service | Connection | Access asked | Actions | Reactions |
 | --- | --- | --- | --- | --- |
-| ntfy | None | None | | `ntfy.send` |
+| ntfy | None | None | `ntfy.message_received` | `ntfy.send` |
 | GitHub | OAuth App | No scope: public data, read-only | `github.new_issue` | |
 
 ## ntfy
 
 No account. Anyone who knows a topic can read it, so the topic is the only secret: users must pick a hard one.
+The server URL comes from `NTFY_URL` (ntfy.sh by default), never from workflow params.
+
+### Message received (`ntfy.message_received`)
+
+Starts a workflow from a phone: post a message to the topic from the ntfy app.
+Polls `GET <NTFY_URL>/<topic>/json?poll=1&since=<last id>`, which reads ntfy's cache.
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| The cursor is the id of the last message seen. | ntfy returns what was cached after it. | |
+| The event id is ntfy's message id. | It never changes. | |
+| No filtering by time. | ntfy.sh writes its cache in batches, about a second late, and on purpose still returns a late message after the cursor even when its `time` is older. | Late messages are lost. |
+| Messages ntfy resends are left to the hook runner. | ntfy resends messages from the cursor's second, and the whole cache when the cursor message expired. The runner drops ids it already saw. | |
+| `title` is an empty string when the sender set none. | Key paths refuse null. | A workflow using `{{ trigger.title }}` fails on every untitled message. |
+
+**Bad:** ntfy.sh keeps messages 12 hours, and returns only part of a large backlog: messages older than that between two checks are missed. Messages sent with `Cache: no` are never seen.
+
+**Bad:** anyone who knows the topic can start the workflow. Pick a hard topic, and keep what the workflow does harmless if a stranger triggers it.
 
 ## GitHub
 
