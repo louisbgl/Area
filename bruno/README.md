@@ -20,4 +20,6 @@ This folder is a [Bruno](https://www.usebruno.com) collection: requests chained 
 | Public routes: **No Auth**. Others: **inherit** (the collection sends `Bearer {{accessToken}}`). | If a public request sends a token, it still passes when its route wrongly requires one. |
 | Every request has a test on its status code. | Without it, a failed step shows green and the next one fails for an unclear reason. |
 
+`connections` needs the GitHub OAuth App from [CONTRIBUTING.md](../CONTRIBUTING.md#connecting-github-locally), and runs after `auth`: it logs in again with the account `auth` created. **Start GitHub** logs an URL: open it in a browser and consent. GitHub sends you to `http://localhost:8081/connections?state=...&code=...`: the page may not exist yet, only the address bar matters. **Complete GitHub** asks for `state` and `code`. The CLI skips it, since it can't ask.
+
 Bruno is for trying the API by hand. The OpenAPI contract test (Schemathesis, #37) is what catches the code and the spec disagreeing.

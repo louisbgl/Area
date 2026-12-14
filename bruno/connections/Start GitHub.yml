@@ -1,0 +1,31 @@
+info:
+  name: Start GitHub
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/connections/github/start"
+  body:
+    type: json
+    data: '{ "redirect_uri": "http://localhost:8081/connections" }'
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // Open this URL in a browser, consent, then copy state and code from the address bar
+        console.log(res.getBody().authorize_url);
+    - type: tests
+      code: |-
+        test("started", () => expect(res.getStatus()).to.equal(200));
+        test("goes to GitHub", () =>
+          expect(res.getBody().authorize_url).to.match(/^https:\/\/github\.com\/login\/oauth\/authorize\?/));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
