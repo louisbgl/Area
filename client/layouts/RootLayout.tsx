@@ -4,16 +4,14 @@ import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
 import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { useFonts } from 'expo-font';
-import { SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import { SplashScreen, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-import LanguageSwitch from '../components/LanguageSwitch';
-import ThemeSwitch from '../components/ThemeSwitch';
+import SessionProvider from '../auth/SessionProvider';
 import { useAppTheme } from '../theme';
-import { styles } from './RootLayout.styles';
+import AppStack from './AppStack';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -24,7 +22,7 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
   });
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const { theme, toggleTheme, ready } = useAppTheme();
 
   useEffect(() => {
@@ -51,19 +49,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{
-        headerRight: () => (
-          <View style={styles.headerActions}>
-            <ThemeSwitch onPress={toggleTheme} disabled={!ready} />
-            <LanguageSwitch />
-          </View>
-        ),
-        headerBackTitle: t('navigation.back'),
-      }}>
-        <Stack.Screen name="index" options={{ title: 'AREA' }} />
-        <Stack.Screen name="server" options={{ title: t('server.title') }} />
-        <Stack.Screen name="+not-found" options={{ title: t('notFound.title') }} />
-      </Stack>
+      <SessionProvider>
+        <AppStack onToggleTheme={toggleTheme} themeReady={ready} />
+      </SessionProvider>
     </ThemeProvider>
   );
 }

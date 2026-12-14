@@ -51,5 +51,155 @@
     "unreachable": "Serveur AREA inaccessible. Vérifiez l’adresse, votre connexion et que le serveur est démarré.",
     "loadError": "Impossible de charger l’adresse enregistrée. Vous pouvez la saisir à nouveau.",
     "saveError": "Impossible d’enregistrer l’adresse sur cet appareil. Réessayez."
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "description": "Connectez-vous pour gérer vos workflows.",
+      "submit": "Se connecter",
+      "noAccount": "Pas encore de compte ?"
+    },
+    "signup": {
+      "title": "Inscription",
+      "description": "Créez votre compte AREA. Nous vous enverrons un e-mail pour le confirmer.",
+      "submit": "Créer mon compte",
+      "hasAccount": "Déjà un compte ?"
+    },
+    "signupSent": {
+      "title": "Vérifiez vos e-mails",
+      "description": "Nous vous avons envoyé un lien pour confirmer votre compte. Ouvrez-le, puis connectez-vous."
+    },
+    "confirm": {
+      "title": "Confirmer votre compte",
+      "confirming": "Confirmation de votre compte…",
+      "confirmed": "Votre compte est confirmé. Vous pouvez vous connecter.",
+      "failed": "Nous n’avons pas pu confirmer votre compte."
+    },
+    "toLogin": "Aller à la connexion",
+    "logout": "Se déconnecter",
+    "signedInAs": "Connecté en tant que {{email}}"
+  },
+  "form": {
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "errors": {
+      "required": "Obligatoire.",
+      "invalidEmail": "Saisissez une adresse e-mail valide.",
+      "passwordLength": "Utilisez entre {{min}} et {{max}} caractères."
+    },
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
+  },
+  "builder": {
+    "title": "Créer un workflow",
+    "editTitle": "Modifier le workflow",
+    "name": "Nom du workflow",
+    "namePlaceholder": "Ex. Mes alertes importantes",
+    "when": "Quand ceci arrive…",
+    "then": "Faire ceci",
+    "condition": "Selon une condition",
+    "optional": "Facultatif",
+    "service": "Service",
+    "chooseService": "Choisir un service",
+    "event": "Événement",
+    "action": "Action",
+    "choose": "Choisir…",
+    "default": "Par défaut",
+    "yes": "Oui",
+    "no": "Non",
+    "required": "Obligatoire",
+    "step": "Étape",
+    "trigger": "Déclencheur",
+    "newReaction": "Nouvelle réaction",
+    "reactionNumber": "Réaction {{number}}",
+    "addReaction": "Ajouter une réaction",
+    "moveUp": "Monter la réaction {{number}}",
+    "moveDown": "Descendre la réaction {{number}}",
+    "removeReaction": "Supprimer la réaction {{number}}",
+    "addCondition": "Ajouter une condition",
+    "removeCondition": "Retirer",
+    "compare": "Comparer deux valeurs",
+    "left": "Donnée ou texte",
+    "right": "Valeur à comparer",
+    "comparison": "Comparaison",
+    "branches": {
+      "then": "Si vrai",
+      "else": "Sinon"
+    },
+    "operators": {
+      "equals": "Est égal à",
+      "not_equals": "Est différent de",
+      "contains": "Contient",
+      "not_contains": "Ne contient pas"
+    },
+    "branchEnds": "Le workflow se termine ici.",
+    "insertData": "Variables",
+    "insertInto": "Insérer une variable dans {{field}}",
+    "unsupportedField": "Ce type de champ n’est pas encore pris en charge.",
+    "unavailableNode": "Indisponible : {{type}}",
+    "noTriggers": "Aucun déclencheur disponible sur ce serveur.",
+    "noReactions": "Aucune réaction disponible sur ce serveur.",
+    "connectionRequired": "Connexion requise",
+    "connectFirst": "Connectez {{service}} avant d’utiliser ce service.",
+    "refreshServices": "Actualiser les services",
+    "loading": "Chargement du workflow…",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "unsaved": "Modifications non enregistrées",
+    "enable": "Activer ce workflow",
+    "checkFields": "Vérifiez les champs signalés.",
+    "leaveWarning": "Quitter sans enregistrer vos modifications ?",
+    "webOnly": "La création des workflows est disponible depuis le site web.",
+    "errors": {
+      "missing": "Ce champ est obligatoire.",
+      "invalid": "Vérifiez cette valeur.",
+      "string_too_long": "Cette valeur est trop longue.",
+      "string_too_short": "Cette valeur est trop courte.",
+      "string_pattern_mismatch": "Le format de cette valeur est incorrect.",
+      "unknown_node_type": "Cette opération n’est plus disponible. Choisissez-en une autre.",
+      "wrong_node_kind": "Choisissez une opération adaptée à cette étape.",
+      "service_not_connected": "Connectez ce service avant de continuer.",
+      "invalid_key_path": "La référence à une donnée est incorrecte.",
+      "unknown_key_path": "Cette donnée n’existe plus. Choisissez-en une autre.",
+      "unavailable_key_path": "Cette donnée ne vient pas d’une étape précédente dans cette branche.",
+      "int_parsing": "Saisissez un nombre entier.",
+      "int_type": "Saisissez un nombre entier.",
+      "float_parsing": "Saisissez un nombre.",
+      "bool_parsing": "Choisissez oui ou non.",
+      "literal_error": "Choisissez une valeur proposée."
+    },
+    "nodes": {
+      "ntfy": {
+        "message_received": "Message reçu",
+        "send": "Envoyer une notification"
+      },
+      "github": {
+        "new_issue": "Nouvelle issue"
+      }
+    },
+    "parameters": {
+      "topic": "Canal",
+      "message": "Message",
+      "title": "Titre",
+      "priority": "Priorité",
+      "repo": "Dépôt"
+    },
+    "outputs": {
+      "message": "Message",
+      "title": "Titre",
+      "id": "Identifiant",
+      "time": "Date",
+      "number": "Numéro",
+      "body": "Description",
+      "url": "Lien",
+      "author": "Auteur",
+      "labels": "Étiquettes"
+    },
+    "valueTypes": {
+      "string": "Texte",
+      "number": "Nombre",
+      "boolean": "Oui / Non"
+    }
   }
 }

@@ -1,6 +1,7 @@
-import { Link, useTheme } from 'expo-router';
+import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import TextLink from '../components/ui/TextLink';
 import { createStyles } from './NotFoundScreen.styles';
 
 export default function NotFoundScreen() {
@@ -11,7 +12,7 @@ export default function NotFoundScreen() {
   return (
     <View style={styles.container}>
       <Text role="heading" style={styles.title}>{t('notFound.title')}</Text>
-      <Link href="/" style={styles.link}>{t('notFound.backHome')}</Link>
+      <TextLink href="/">{t('notFound.backHome')}</TextLink>
     </View>
   );
 }
