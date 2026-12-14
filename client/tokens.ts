@@ -38,3 +38,6 @@ export const dimmed = 0.6;
 
 /** Forms and single-column pages. */
 export const formWidth = 420;
+
+/** Lists: wide enough for a row's name and actions on one line. */
+export const pageWidth = 720;

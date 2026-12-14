@@ -201,5 +201,41 @@
       "number": "Number",
       "boolean": "Yes / No"
     }
+  },
+  "workflows": {
+    "title": "My workflows",
+    "new": "New workflow",
+    "refresh": "Refresh",
+    "empty": "No workflows yet. Create one on the website.",
+    "startsWhen": "Starts when: {{trigger}}",
+    "enable": "Enable {{name}}",
+    "on": "On",
+    "off": "Off",
+    "neverRun": "Never run yet",
+    "runs": "Runs",
+    "edit": "Edit"
+  },
+  "runs": {
+    "title": "Runs",
+    "detailsTitle": "Run details",
+    "empty": "This workflow has not run yet.",
+    "details": "Details",
+    "loadMore": "Load more",
+    "noData": "No data.",
+    "condition": "Condition",
+    "triggerStep": "Trigger: {{name}}",
+    "deletedWorkflow": "Deleted workflow",
+    "duration": "Took {{duration}}",
+    "branch": {
+      "then": "Condition true: the \"If true\" branch ran.",
+      "else": "Condition false: the \"Otherwise\" branch ran."
+    },
+    "status": {
+      "pending": "Waiting",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    }
   }
 }
