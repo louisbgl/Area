@@ -234,7 +234,7 @@ async def _revoke(http: httpx2.AsyncClient, registry: NodeRegistry, row: Connect
         _log.warning("%s: token not revoked: service not configured", row.service)
         return
     try:
-        pass
+        await revoke(http, client, row.access_token)
     except ProviderError as exc:
         _log.warning("%s: token not revoked: %s", row.service, exc)
 
