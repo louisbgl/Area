@@ -10,7 +10,7 @@ The contract between the server and the two clients.
 
 ## Status
 
-Every route exists, but each one returns `501 not_implemented` for now. Payloads, status codes and errors are fixed, so clients can be built against the spec today.
+Every route exists. Those not built yet return `501 not_implemented`. Payloads, status codes and errors are fixed, so clients can be built against the spec today.
 
 ## Conventions
 

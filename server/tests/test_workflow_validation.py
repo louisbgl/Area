@@ -1,79 +1,18 @@
-from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any
 
 import pytest
-from pydantic import BaseModel, ConfigDict
+from fake_nodes import fake_registry
 
-from area_server.catalogue.nodes import (
-    ActionDefinition,
-    EventBatch,
-    NodeContext,
-    ReactionDefinition,
-)
-from area_server.catalogue.registry import NodeRegistry, ServiceDefinition
-from area_server.catalogue.schemas import OutputKey
+from area_server.catalogue.registry import NodeRegistry
 from area_server.errors import ApiError
 from area_server.workflows.graph import compile_workflow
 from area_server.workflows.schemas import WorkflowInput
 from area_server.workflows.validation import ensure_valid, validate_workflow
 
 
-class IssueParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    repo: str
-
-
-class NewIssue(ActionDefinition[IssueParams]):
-    id = "hub.new_issue"
-    name = "New issue"
-    description = "Test action"
-    params_model = IssueParams
-
-    def __init__(self) -> None:
-        self.outputs = [
-            OutputKey(key="title", type="string", description="Issue title"),
-            OutputKey(key="label", type="string", description="First label"),
-        ]
-
-    async def poll(
-        self, params: IssueParams, context: NodeContext, cursor: Mapping[str, Any] | None
-    ) -> EventBatch:
-        raise NotImplementedError
-
-
-class SendParams(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    message: str
-    count: int = 1
-    level: Literal["low", "high"] = "low"
-
-
-class Send(ReactionDefinition[SendParams]):
-    id = "local.send"
-    name = "Send"
-    description = "Test reaction"
-    params_model = SendParams
-
-    def __init__(self) -> None:
-        self.outputs = [OutputKey(key="id", type="string", description="Sent id")]
-
-    async def execute(self, params: SendParams, context: NodeContext) -> dict[str, Any]:
-        raise NotImplementedError
-
-
-class Comment(Send):
-    id = "hub.comment"
-
-
 @pytest.fixture
 def registry() -> NodeRegistry:
-    registry = NodeRegistry()
-    registry.register_service(ServiceDefinition("hub", "Hub", "OAuth service", "oauth2"))
-    registry.register_service(ServiceDefinition("local", "Local", "No auth", "none"))
-    registry.register_node(NewIssue())
-    registry.register_node(Send())
-    registry.register_node(Comment())
-    return registry
+    return fake_registry()
 
 
 def send(node_id: str, message: str = "Hello", **params: Any) -> dict[str, Any]:
