@@ -197,6 +197,9 @@ HTML controls and its neighboring CSS file; Android shows a web-only notice.
    from earlier nodes. Reactions can be moved or removed.
 4. Optionally add a condition and reactions in its **If true** / **Otherwise**
    branches. Each branch only offers data from its own preceding nodes.
+   With a condition, each reaction card has a menu (**Always**, **If true**, **Otherwise**)
+   to move it, id and params kept. Removing the condition moves its reactions to
+   **Always** instead of deleting them.
 5. Save. The URL gains the saved workflow id; subsequent saves update it.
    Workflows start disabled; use the activation checkbox when ready.
 
