@@ -15,7 +15,10 @@ from area_server.catalogue.nodes import (
 )
 from area_server.catalogue.registry import NodeRegistry, ServiceDefinition
 from area_server.catalogue.schemas import About, OutputKey
+from area_server.connections.oauth2 import OAuth2Config
 from area_server.main import app
+
+OAUTH = OAuth2Config("https://dummy.example/authorize", "https://dummy.example/token", ())
 
 
 class Params(BaseModel):
@@ -59,7 +62,7 @@ class Equals:
 @pytest.fixture
 def registry() -> NodeRegistry:
     registry = NodeRegistry()
-    registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
+    registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service"))
     return registry
 
 
@@ -78,7 +81,7 @@ def test_registered_definitions_are_available_by_id(registry: NodeRegistry) -> N
 def test_duplicate_service_does_not_replace_original(registry: NodeRegistry) -> None:
     original = registry.services["dummy"]
     with pytest.raises(ValueError, match="Service already registered"):
-        registry.register_service(ServiceDefinition("dummy", "Other", "Other", "oauth2"))
+        registry.register_service(ServiceDefinition("dummy", "Other", "Other", OAUTH))
     assert registry.services["dummy"] is original
 
 
@@ -195,8 +198,8 @@ def test_about_is_public_and_lists_only_available_features() -> None:
 def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
     with TestClient(app) as client:
         registry: NodeRegistry = app.state.node_registry
-        registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
-        registry.register_service(ServiceDefinition("other", "Other", "Empty service", "oauth2"))
+        registry.register_service(ServiceDefinition("dummy", "Dummy", "Test service"))
+        registry.register_service(ServiceDefinition("other", "Other", "Empty service", OAUTH))
         action, reaction = DummyAction(), DummyReaction()
         action.outputs = [OutputKey(key="title", type="string", description="Event title")]
         registry.register_node(action)
@@ -220,7 +223,7 @@ def test_registered_nodes_appear_in_about_without_changing_the_route() -> None:
 def test_startup_creates_a_fresh_registry() -> None:
     with TestClient(app):
         first: NodeRegistry = app.state.node_registry
-        first.register_service(ServiceDefinition("dummy", "Dummy", "Test service", "none"))
+        first.register_service(ServiceDefinition("dummy", "Dummy", "Test service"))
 
     with TestClient(app) as client:
         assert app.state.node_registry is not first

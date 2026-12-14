@@ -100,3 +100,8 @@ def ran_before(graph: Graph) -> dict[str, frozenset[str]]:
         incoming = [result[p] | {p} for p in preds[node_id]]
         result[node_id] = frozenset.intersection(*incoming) if incoming else frozenset()
     return result
+
+
+def services_used(graph: Graph) -> set[str]:
+    """Ids of the services the graph's nodes belong to, e.g. `{"github", "ntfy"}`."""
+    return {node.type.partition(".")[0] for node in graph.nodes.values() if node.type is not None}

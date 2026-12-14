@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from fake_nodes import fake_registry
 from fastapi.testclient import TestClient
-from support import EMAIL, FakeMailer, login, register, registered_and_confirmed, sql
+from support import EMAIL, FakeMailer, headers_for, sql
 
 from area_server.catalogue.registry import get_registry
 from area_server.main import app
@@ -19,18 +19,6 @@ def registry() -> Iterator[None]:
     app.dependency_overrides[get_registry] = fake_registry
     yield
     app.dependency_overrides.pop(get_registry, None)
-
-
-def headers_for(client: TestClient, mailer: FakeMailer, email: str) -> dict[str, str]:
-    if email == EMAIL:
-        registered_and_confirmed(client, mailer)
-    else:
-        assert register(client, email).status_code == 201
-        confirmed = client.post("/auth/confirm", json={"token": mailer.last_token()})
-        assert confirmed.status_code == 204
-    response = login(client, email)
-    assert response.status_code == 200
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 @pytest.fixture
