@@ -28,3 +28,8 @@ def test_preflight_allows_json_and_authorization() -> None:
 def test_other_origins_are_not_allowed() -> None:
     response = client.get("/workflows", headers={"Origin": "https://unrelated.example"})
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_allowed_origins_may_send_the_refresh_cookie() -> None:
+    response = client.get("/workflows", headers={"Origin": "http://localhost:8081"})
+    assert response.headers["access-control-allow-credentials"] == "true"

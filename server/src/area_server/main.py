@@ -56,6 +56,8 @@ app.add_middleware(
         ).split(",")
         if origin.strip()
     ],
+    # The web client's refresh cookie: only for the origins above, never `*`
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
