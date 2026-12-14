@@ -72,7 +72,7 @@ def test_branches_cannot_see_each_other() -> None:
 
 def _graph(edges: list[tuple[str, str]]) -> Graph:
     ids = {n for edge in edges for n in edge}
-    nodes = {i: Node(i, "trigger" if i == "trigger" else "reaction", "x", {}) for i in ids}
+    nodes = {i: Node(i, "trigger" if i == "trigger" else "reaction", "x", {}, i, i) for i in ids}
     return Graph(nodes, tuple(Edge(s, d, "next") for s, d in edges))
 
 
@@ -85,3 +85,16 @@ def test_after_a_merge_only_shared_nodes_are_visible() -> None:
 def test_loop_is_rejected() -> None:
     with pytest.raises(CycleError):
         ran_before(_graph([("trigger", "a"), ("a", "b"), ("b", "a")]))
+
+
+def test_nodes_know_where_they_are_in_the_document() -> None:
+    graph = workflow(["a"], then=["t1", "t2"], else_=["e1"])
+    locs = {n.id: (n.loc, n.params_loc) for n in graph.nodes.values()}
+    assert locs == {
+        "trigger": ("trigger", "trigger.params"),
+        "a": ("steps.0", "steps.0.params"),
+        "cond": ("condition", "condition"),
+        "t1": ("condition.then.0", "condition.then.0.params"),
+        "t2": ("condition.then.1", "condition.then.1.params"),
+        "e1": ("condition.else.0", "condition.else.0.params"),
+    }
