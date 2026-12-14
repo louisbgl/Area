@@ -107,3 +107,35 @@ export function availableVariables(
     }));
   });
 }
+
+/** Where a reaction runs: always (the main chain, before the condition), or in one branch. */
+export type Placement = 'steps' | 'then' | 'else';
+
+function listAt(workflow: WorkflowDocument, placement: Placement): Reaction[] {
+  return placement === 'steps' ? workflow.steps : workflow.condition?.[placement] ?? [];
+}
+
+function withList(workflow: WorkflowDocument, placement: Placement, list: Reaction[]): WorkflowDocument {
+  if (placement === 'steps') return { ...workflow, steps: list };
+  if (!workflow.condition) return workflow;
+  return { ...workflow, condition: { ...workflow.condition, [placement]: list } };
+}
+
+/**
+ * Moves a reaction to the end of another list, with its id: references to it keep pointing to
+ * it. A reference that can't see it from its new place is refused by the server on save.
+ */
+export function moveStep(workflow: WorkflowDocument, id: string, to: Placement): WorkflowDocument {
+  const from = (['steps', 'then', 'else'] as const).find(placement => listAt(workflow, placement).some(item => item.id === id));
+  if (!from || from === to || (to !== 'steps' && !workflow.condition)) return workflow;
+  const moved = listAt(workflow, from).find(item => item.id === id)!;
+  const removed = withList(workflow, from, listAt(workflow, from).filter(item => item.id !== id));
+  return withList(removed, to, [...listAt(removed, to), moved]);
+}
+
+/** Removes the condition but keeps its reactions: they move to the end of the main chain. */
+export function removeCondition(workflow: WorkflowDocument): WorkflowDocument {
+  const { condition } = workflow;
+  if (!condition) return workflow;
+  return { ...workflow, steps: [...workflow.steps, ...condition.then, ...condition.else], condition: null };
+}

@@ -62,6 +62,8 @@
 .area-builder .builder-params > :first-child, .area-builder .builder-field-wide { grid-column: 1 / -1; }
 .area-builder .builder-branch .builder-params { grid-template-columns: 1fr; }
 .area-builder .builder-muted { opacity: .65; font-size: 12px; }
+.area-builder .builder-section-hint { margin: -4px 0 4px; }
+.area-builder .builder-placement { width: 150px; }
 .area-builder .builder-field-error { color: var(--builder-error); font-size: 12px; }
 .area-builder .builder-save-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; position: sticky; bottom: 0; z-index: 1; background: var(--builder-bg); padding: 18px 0; border-top: 1px solid var(--builder-border); margin-top: 30px; }
 .area-builder .builder-enable { display: flex; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; }
@@ -103,11 +105,7 @@
 .area-builder .builder-service-ntfy { background: #e2f3ed; }
 .area-builder .builder-service-ntfy img { filter: invert(40%) sepia(22%) saturate(1046%) hue-rotate(115deg) brightness(92%); }
 .area-builder .builder-service-github { background: #f1f5f9; }
-.area-builder .builder-operator-symbol { font-family: system-ui, sans-serif; font-size: 26px; font-weight: 600; line-height: 1; width: 36px; text-align: center; }
-.area-builder .builder-menu-trigger:has(.builder-operator-symbol) { min-height: 38px; }
-.area-builder .builder-menu-trigger:has(.builder-operator-symbol) > span:not(.builder-operator-symbol) { display: none; }
-.area-builder .builder-menu-option:has(.builder-operator-symbol) .builder-menu-copy > span { display: none; }
-.area-builder .builder-menu-option:has(.builder-operator-symbol) small { font-size: 13px; opacity: .8; }
+.area-builder .builder-operator-symbol { font-family: system-ui, sans-serif; font-size: 18px; font-weight: 600; line-height: 1; width: 20px; text-align: center; }
 @keyframes builder-menu-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 
 .area-builder .builder-condition-fields > .builder-field > label { min-height: 24px; display: flex; align-items: center; }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  availableVariables, createWorkflowDraft, nextNodeId, validateWorkflowStructure,
+  availableVariables, createWorkflowDraft, moveStep, nextNodeId, removeCondition, validateWorkflowStructure,
 } from './model.ts';
 
 const catalogue = {
@@ -158,4 +158,35 @@ test('missing definitions and nodes of the wrong kind never offer invented outpu
   document.steps[0].type = 'demo.issue';
   assert.deepEqual(availableVariables(document, 'second', catalogue), []);
   assert.deepEqual(availableVariables(workflow(), 'second', { ...catalogue, services: [] }), []);
+});
+
+const ids = (list) => list.map(item => item.id);
+
+test('a reaction moves into a branch with its id and params, and back', () => {
+  const moved = moveStep(workflow(), 'second', 'then');
+  assert.deepEqual(ids(moved.steps), ['first']);
+  assert.deepEqual(ids(moved.condition.then), ['yes_first', 'yes_second', 'second']);
+  assert.deepEqual(moved.condition.then[2], step('second'));
+  const back = moveStep(moved, 'second', 'steps');
+  assert.deepEqual(ids(back.steps), ['first', 'second']);
+  assert.deepEqual(ids(back.condition.then), ['yes_first', 'yes_second']);
+});
+
+test('a moved reaction sees what its new place sees', () => {
+  assert.deepEqual(sources(workflow(), 'no_first'), ['trigger', 'first', 'second']);
+  assert.deepEqual(sources(moveStep(workflow(), 'yes_first', 'else'), 'yes_first'), ['trigger', 'first', 'second', 'no_first', 'no_second']);
+});
+
+test('moving to its own place, to a missing branch, or an unknown id changes nothing', () => {
+  const document = workflow();
+  assert.equal(moveStep(document, 'first', 'steps'), document);
+  assert.equal(moveStep(document, 'nope', 'then'), document);
+  const flat = { ...document, condition: null };
+  assert.equal(moveStep(flat, 'first', 'then'), flat);
+});
+
+test('removing the condition keeps its reactions at the end of the main chain', () => {
+  const removed = removeCondition(workflow());
+  assert.equal(removed.condition, null);
+  assert.deepEqual(ids(removed.steps), ['first', 'second', 'yes_first', 'yes_second', 'no_first', 'no_second']);
 });

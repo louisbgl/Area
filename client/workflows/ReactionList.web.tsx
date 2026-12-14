@@ -3,9 +3,10 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Plus from 'lucide-react-native/icons/plus';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { useTranslation } from 'react-i18next';
-import type { BuilderFieldError, Catalogue, WorkflowDocument } from './model';
+import type { BuilderFieldError, Catalogue, Placement, WorkflowDocument } from './model';
 import { availableVariables, nextNodeId } from './model';
 import NodeEditor from './NodeEditor.web';
+import PlacementMenu from './PlacementMenu.web';
 
 type Props = {
   steps: WorkflowDocument['steps'];
@@ -15,9 +16,12 @@ type Props = {
   connected: string[];
   errors: BuilderFieldError[];
   onChange: (steps: WorkflowDocument['steps']) => void;
+  /** Where this list runs. With a condition, each card can move to another list. */
+  placement: Placement;
+  onMove: (id: string, to: Placement) => void;
 };
 
-export default function ReactionList({ steps, loc, workflow, catalogue, connected, errors, onChange }: Props) {
+export default function ReactionList({ steps, loc, workflow, catalogue, connected, errors, onChange, placement, onMove }: Props) {
   const { t } = useTranslation();
   const definitions = catalogue.services.flatMap(service => service.reactions);
 
@@ -33,6 +37,7 @@ export default function ReactionList({ steps, loc, workflow, catalogue, connecte
         <h3><span className="builder-action-number">{index + 1}</span>
           {t(`builder.nodes.${step.type}`, { defaultValue: definitions.find(definition => definition.id === step.type)?.name ?? t('builder.newReaction') })}</h3>
         <div className="builder-action-tools">
+          {workflow.condition && <PlacementMenu placement={placement} reaction={index + 1} onMove={to => onMove(step.id, to)} />}
           <button type="button" className="builder-icon-button" disabled={index === 0}
             aria-label={t('builder.moveUp', { number: index + 1 })} onClick={() => move(index, -1)}><ArrowUp size={16} aria-hidden /></button>
           <button type="button" className="builder-icon-button" disabled={index === steps.length - 1}

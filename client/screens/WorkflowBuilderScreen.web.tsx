@@ -9,8 +9,8 @@ import { useTranslation } from 'react-i18next';
 import ApiErrorNotice from '../components/ApiErrorNotice';
 import { errorColors } from '../theme';
 import { fonts } from '../typography';
-import { availableVariables, nextNodeId } from '../workflows/model';
-import type { WorkflowDocument } from '../workflows/model';
+import { availableVariables, moveStep, nextNodeId, removeCondition } from '../workflows/model';
+import type { Placement, WorkflowDocument } from '../workflows/model';
 import NodeEditor from '../workflows/NodeEditor.web';
 import ParameterInput, { FieldError } from '../workflows/ParameterInput.web';
 import ReactionList from '../workflows/ReactionList.web';
@@ -87,6 +87,10 @@ export default function WorkflowBuilderScreen() {
   const condition = workflow.condition;
   const conditionVariables = condition ? availableVariables(workflow, condition.id, data.catalogue) : [];
 
+  function move(id: string, to: Placement) {
+    builder.change(moveStep(workflow, id, to));
+  }
+
   function changeCondition(patch: Partial<NonNullable<WorkflowDocument['condition']>>) {
     if (workflow.condition) builder.change({ ...workflow, condition: { ...workflow.condition, ...patch } });
   }
@@ -113,21 +117,22 @@ export default function WorkflowBuilderScreen() {
           </section>
 
           <section className="builder-section" aria-labelledby="builder-reactions-title">
-            <h2 id="builder-reactions-title"><span className="builder-section-number">2</span>{t('builder.then')}</h2>
+            <h2 id="builder-reactions-title"><span className="builder-section-number">2</span>{t(condition ? 'builder.thenAlways' : 'builder.then')}</h2>
+            <p className="builder-muted builder-section-hint">{t(condition ? 'builder.thenAlwaysHint' : 'builder.thenHint')}</p>
             <div tabIndex={-1} data-field-loc="steps"><FieldError loc="steps" errors={builder.fields} /></div>
             <ReactionList steps={workflow.steps} loc="steps" workflow={workflow} catalogue={data.catalogue}
-              connected={connected} errors={builder.fields} onChange={steps => builder.change({ ...workflow, steps })} />
+              connected={connected} errors={builder.fields} onChange={steps => builder.change({ ...workflow, steps })}
+              placement="steps" onMove={move} />
           </section>
 
           <section className="builder-section" aria-labelledby="builder-condition-title">
             <h2 id="builder-condition-title"><span className="builder-section-number">3</span>{t('builder.condition')}<span className="builder-optional">{t('builder.optional')}</span></h2>
+            <p className="builder-muted builder-section-hint">{t('builder.conditionHint')}</p>
             {condition ? <>
               <div className="builder-panel">
                 <div className="builder-condition-heading"><GitBranch size={19} aria-hidden />
                   <span>{t('builder.compare')}</span><button type="button" className="builder-icon-button"
-                    aria-label={t('builder.removeCondition')} title={t('builder.removeCondition')} onClick={() => {
-                    builder.change({ ...workflow, condition: null });
-                  }}><Trash2 size={16} aria-hidden /></button></div>
+                    aria-label={t('builder.removeCondition')} title={t('builder.removeCondition')} onClick={() => builder.change(removeCondition(workflow))}><Trash2 size={16} aria-hidden /></button></div>
                 <div className="builder-condition-fields">
                   <ParameterInput field={{ name: 'left', label: t('builder.left'), description: '', required: true, type: 'string' }}
                     loc="condition.left" value={condition.left} variables={conditionVariables} errors={builder.fields}
@@ -137,7 +142,7 @@ export default function WorkflowBuilderScreen() {
                       value={condition.operator} invalid={builder.fields.some(error => error.loc === 'condition.operator')}
                       errorId={builder.fields.some(error => error.loc === 'condition.operator') ? 'error-condition.operator' : undefined}
                       options={data.catalogue.condition_operators.map(operator => ({ value: operator,
-                        label: comparisonSymbols[operator], hint: t(`builder.operators.${operator}`),
+                        label: t(`builder.operators.${operator}`),
                         icon: <span className="builder-operator-symbol" aria-hidden>{comparisonSymbols[operator]}</span>,
                       }))}
                       onChange={operator => changeCondition({ operator: operator as typeof condition.operator })} />
@@ -151,7 +156,8 @@ export default function WorkflowBuilderScreen() {
               <div className="builder-branches">{(['then', 'else'] as const).map(branch => <section key={branch} className="builder-branch" aria-label={t(`builder.branches.${branch}`)}>
                 <h3>{t(`builder.branches.${branch}`)}</h3>
                 <ReactionList steps={condition[branch]} loc={`condition.${branch}`} workflow={workflow} catalogue={data.catalogue}
-                  connected={connected} errors={builder.fields} onChange={steps => changeCondition({ [branch]: steps })} />
+                  connected={connected} errors={builder.fields} onChange={steps => changeCondition({ [branch]: steps })}
+                  placement={branch} onMove={move} />
                 {condition[branch].length === 0 && <p className="builder-muted">{t('builder.branchEnds')}</p>}
               </section>)}</div>
             </> : <button type="button" className="builder-add-button" disabled={data.catalogue.condition_operators.length === 0}
