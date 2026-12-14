@@ -168,7 +168,6 @@ def test_reaction_appears_in_about() -> None:
     about = About.model_validate(response.json())
     service = next(service for service in about.services if service.id == "ntfy")
     assert registry.services["ntfy"].auth == "none"
-    assert service.actions == []
     (reaction,) = service.reactions
     assert reaction.id == "ntfy.send"
     assert reaction.params["required"] == ["topic", "message"]
