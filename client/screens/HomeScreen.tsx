@@ -17,6 +17,7 @@ export default function HomeScreen() {
       <Text style={styles.body}>{t('home.description')}</Text>
       <Text style={styles.body}>{t('home.comingSoon')}</Text>
       <TextLink href="/server">{t('server.title')}</TextLink>
+      <TextLink href="/workflows">{t('workflows.title')}</TextLink>
       {Platform.OS === 'web' && <TextLink href="/workflows/builder">{t('builder.title')}</TextLink>}
       <ApkLink />
       <AccountBar />
