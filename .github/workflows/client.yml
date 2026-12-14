@@ -26,9 +26,7 @@ jobs:
           - name: type check
             command: npm run typecheck
           - name: tests
-            command: |
-              npm run test:server
-              npm run test:workflows
+            command: npm test
           - name: builds
             command: |
               npm run build

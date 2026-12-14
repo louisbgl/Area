@@ -52,6 +52,44 @@
     "loadError": "Could not load the saved address. You can enter it again.",
     "saveError": "Could not save the address on this device. Try again."
   },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "description": "Log in to manage your workflows.",
+      "submit": "Log in",
+      "noAccount": "No account yet?"
+    },
+    "signup": {
+      "title": "Sign up",
+      "description": "Create your AREA account. We will send you an email to confirm it.",
+      "submit": "Create my account",
+      "hasAccount": "Already have an account?"
+    },
+    "signupSent": {
+      "title": "Check your email",
+      "description": "We sent you a link to confirm your account. Open it, then log in."
+    },
+    "confirm": {
+      "title": "Confirm your account",
+      "confirming": "Confirming your account…",
+      "confirmed": "Your account is confirmed. You can log in.",
+      "failed": "We could not confirm your account."
+    },
+    "toLogin": "Go to login",
+    "logout": "Log out",
+    "signedInAs": "Logged in as {{email}}"
+  },
+  "form": {
+    "email": "Email",
+    "password": "Password",
+    "errors": {
+      "required": "Required.",
+      "invalidEmail": "Enter a valid email address.",
+      "passwordLength": "Use {{min}} to {{max}} characters."
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
   "builder": {
     "title": "Create a workflow",
     "editTitle": "Edit workflow",

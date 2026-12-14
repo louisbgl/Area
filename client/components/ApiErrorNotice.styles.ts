@@ -2,6 +2,7 @@ import type { Theme } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { errorColors } from '../theme';
 import { fonts } from '../typography';
+import { borderWidth, controlHeight, dimmed, fontSize, formWidth, lineHeight, radius, space } from '../tokens';
 
 export function createStyles({ dark, colors }: Theme) {
   const alertColors = errorColors[dark ? 'dark' : 'light'];
@@ -10,48 +11,49 @@ export function createStyles({ dark, colors }: Theme) {
       color: alertColors.accent,
     },
     dimmed: {
-      opacity: 0.6,
+      opacity: dimmed,
     },
     notice: {
       backgroundColor: alertColors.background,
       borderColor: alertColors.border,
       width: '100%',
-      maxWidth: 560,
+      maxWidth: formWidth,
       flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: 12,
-      padding: 18,
-      borderWidth: 1,
-      borderRadius: 14,
+      gap: space.md,
+      padding: space.lg,
+      borderWidth,
+      borderRadius: radius.surface,
     },
     content: {
       flex: 1,
-      gap: 6,
+      gap: space.sm,
     },
     title: {
       color: colors.text,
-      fontSize: 15,
+      fontSize: fontSize.md,
       fontFamily: fonts.semibold,
-      lineHeight: 22,
+      lineHeight: lineHeight.md,
     },
     message: {
       color: colors.text,
       fontFamily: fonts.regular,
-      fontSize: 14,
-      lineHeight: 22,
+      fontSize: fontSize.md,
+      lineHeight: lineHeight.md,
     },
     retry: {
       alignSelf: 'flex-start',
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      minHeight: 44,
-      paddingHorizontal: 8,
-      marginLeft: -8,
+      gap: space.sm,
+      minHeight: controlHeight,
+      paddingHorizontal: space.sm,
+      // The text lines up with the message; only the tap area sticks out
+      marginLeft: -space.sm,
     },
     retryText: {
       color: alertColors.accent,
-      fontSize: 14,
+      fontSize: fontSize.md,
       fontFamily: fonts.semibold,
     },
   });

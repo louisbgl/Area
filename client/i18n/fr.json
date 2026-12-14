@@ -52,6 +52,44 @@
     "loadError": "Impossible de charger l’adresse enregistrée. Vous pouvez la saisir à nouveau.",
     "saveError": "Impossible d’enregistrer l’adresse sur cet appareil. Réessayez."
   },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "description": "Connectez-vous pour gérer vos workflows.",
+      "submit": "Se connecter",
+      "noAccount": "Pas encore de compte ?"
+    },
+    "signup": {
+      "title": "Inscription",
+      "description": "Créez votre compte AREA. Nous vous enverrons un e-mail pour le confirmer.",
+      "submit": "Créer mon compte",
+      "hasAccount": "Déjà un compte ?"
+    },
+    "signupSent": {
+      "title": "Vérifiez vos e-mails",
+      "description": "Nous vous avons envoyé un lien pour confirmer votre compte. Ouvrez-le, puis connectez-vous."
+    },
+    "confirm": {
+      "title": "Confirmer votre compte",
+      "confirming": "Confirmation de votre compte…",
+      "confirmed": "Votre compte est confirmé. Vous pouvez vous connecter.",
+      "failed": "Nous n’avons pas pu confirmer votre compte."
+    },
+    "toLogin": "Aller à la connexion",
+    "logout": "Se déconnecter",
+    "signedInAs": "Connecté en tant que {{email}}"
+  },
+  "form": {
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "errors": {
+      "required": "Obligatoire.",
+      "invalidEmail": "Saisissez une adresse e-mail valide.",
+      "passwordLength": "Utilisez entre {{min}} et {{max}} caractères."
+    },
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
+  },
   "builder": {
     "title": "Créer un workflow",
     "editTitle": "Modifier le workflow",

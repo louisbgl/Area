@@ -15,7 +15,8 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "web": {
       "bundler": "metro",

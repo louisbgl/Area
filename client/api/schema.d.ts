@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Trade a refresh token for a new pair (the old one is revoked) */
+        /** Trade a refresh token, from the body or the cookie, for a new pair (the old one is revoked) */
         post: operations["refresh_auth_refresh_post"];
         delete?: never;
         options?: never;
@@ -215,10 +215,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Service redirects here after the user consents */
+        /** Service redirects here after the user consents. Sends the browser to the client. */
         get: operations["connection_callback_connections__service__callback_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/{service}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish the flow with the `state` and `code` the callback sent back */
+        post: operations["complete_connection_connections__service__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -334,6 +351,13 @@ export interface components {
             /** Authorize Url */
             authorize_url: string;
         };
+        /** CompleteRequest */
+        CompleteRequest: {
+            /** State */
+            state: string;
+            /** Code */
+            code: string;
+        };
         /** Condition */
         Condition: {
             /** Id */
@@ -387,6 +411,25 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** LoginRequest */
+        LoginRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /**
+             * Token Delivery
+             * @default body
+             * @enum {string}
+             */
+            token_delivery: "body" | "cookie";
+        };
         /** NodeType */
         NodeType: {
             /** Id */
@@ -438,7 +481,7 @@ export interface components {
         /** RefreshRequest */
         RefreshRequest: {
             /** Refresh Token */
-            refresh_token: string;
+            refresh_token?: string | null;
         };
         /** Run */
         Run: {
@@ -562,7 +605,7 @@ export interface components {
             /** Access Token */
             access_token: string;
             /** Refresh Token */
-            refresh_token: string;
+            refresh_token: string | null;
             /**
              * Token Type
              * @default bearer
@@ -832,7 +875,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Credentials"];
+                "application/json": components["schemas"]["LoginRequest"];
             };
         };
         responses: {
@@ -879,7 +922,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                area_refresh?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1227,6 +1272,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description A dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     connection_callback_connections__service__callback_get: {
@@ -1244,7 +1298,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to `redirect_uri?status=connected` or `?status=error&error=<code>` */
+            /** @description Redirect to `redirect_uri?state=...&code=...`, or `redirect_uri?error=access_denied|provider_error` */
             302: {
                 headers: {
                     [name: string]: unknown;
@@ -1253,6 +1307,59 @@ export interface operations {
             };
             /** @description Bad request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Body or parameters are invalid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    complete_connection_connections__service__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connection"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1271,6 +1378,24 @@ export interface operations {
             };
             /** @description Body or parameters are invalid */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A third-party service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

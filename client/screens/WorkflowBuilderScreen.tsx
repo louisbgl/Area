@@ -1,6 +1,7 @@
-import { Link, useTheme } from 'expo-router';
+import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import TextLink from '../components/ui/TextLink';
 import { createStyles } from './HomeScreen.styles';
 
 export default function WorkflowBuilderScreen() {
@@ -10,6 +11,6 @@ export default function WorkflowBuilderScreen() {
   return <View style={styles.container}>
     <Text role="heading" style={styles.title}>{t('builder.title')}</Text>
     <Text style={styles.body}>{t('builder.webOnly')}</Text>
-    <Link href="/" style={styles.link}>{t('notFound.backHome')}</Link>
+    <TextLink href="/">{t('notFound.backHome')}</TextLink>
   </View>;
 }

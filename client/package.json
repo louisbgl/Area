@@ -12,8 +12,7 @@
     "lint": "eslint . --max-warnings=0",
     "android": "expo start --android",
     "android:run": "expo run:android",
-    "test:server": "node --experimental-strip-types --test server/connection.test.mjs",
-    "test:workflows": "node --experimental-strip-types --test workflows/*.test.mjs"
+    "test": "node --experimental-strip-types --test server/*.test.mjs auth/*.test.mjs workflows/*.test.mjs"
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0"
@@ -35,6 +34,7 @@
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.34",
+    "expo-secure-store": "~58.0.4",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "i18next": "^27.2.11",

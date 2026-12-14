@@ -22,8 +22,7 @@ Expo prints the local URL. Open it in your browser.
 ```sh
 npm run lint
 npm run typecheck
-npm run test:server
-npm run test:workflows
+npm test
 npm run build
 npx expo export --platform android --output-dir dist/android
 ```
@@ -42,13 +41,40 @@ The build writes static files to `dist/`. Configure hosting to serve
 
 ## Routes
 
-- `app/_layout.tsx`: exports the shared layout from `layouts/RootLayout.tsx`.
-- `app/index.tsx`: exports `screens/HomeScreen.tsx` at `/`.
-- `app/server.tsx`: exports `screens/ServerScreen.tsx` at `/server`.
-- `app/+not-found.tsx`: exports `screens/NotFoundScreen.tsx` for unknown routes.
+Each file in `app/` only exports a screen from `screens/`. `app/login.tsx` is `/login`.
 
-Add a file inside `app/` to add a route. For example, `app/login.tsx`
-will become `/login`.
+| Route | Who sees it |
+| --- | --- |
+| `/`, `/workflows/builder` (web only) | Logged in |
+| `/login`, `/signup`, `/signup-sent` | Logged out |
+| `/confirm?token=`, `/server`, unknown routes | Everyone |
+
+`layouts/AppStack.tsx` lists every route and guards them with `Stack.Protected`.
+A guarded route sends the others to the first route they may see.
+Add a new route there too, inside the right guard. Otherwise anyone can open it.
+
+## Session
+
+| Rule | Otherwise |
+| --- | --- |
+| The access token only lives in memory, in `auth/currentSession.ts`. | It would be on disk, where anything that reads the disk takes it. |
+| Web: the refresh token is an `httpOnly` cookie set by the server. The client never sees it. | An XSS reads `localStorage` and steals a token that lasts 30 days. |
+| Android: the refresh token is in SecureStore (`auth/refreshStore.ts`), never AsyncStorage. | AsyncStorage is plain text. |
+| Call the API through `getApi()` only. Its `fetch` adds the token and refreshes it once when it expired. | A raw `fetch` sends no token, and gets `401`. |
+| Changing the server forgets the session. | The old server's tokens would go to the new one. |
+
+`useSession()` gives the state (`loading`, `signedOut`, `signedIn` with the user), `login` and `logout`.
+The logic is in `auth/session.ts`, without React, so `npm test` covers it.
+
+## Components
+
+| Folder | What's in it |
+| --- | --- |
+| `components/ui/` | Our shadcn: `Button`, `Input`, `Label`, `Card`, `TextLink`, `Icon`, `IconButton`. Same names and variants as shadcn, written with `StyleSheet` so they work on Android. Generic: no app logic. |
+| `components/form/` | Fields built from `ui/`: `FormField`, `EmailField`, `PasswordField` (with its show/hide toggle), `SubmitButton`... |
+| `components/auth/`, ... | One folder per feature. Each component is one small brick. |
+
+A form's state lives in a hook (`auth/useLoginForm.ts`). The component only draws it.
 
 ## Component styles
 
@@ -57,6 +83,13 @@ Use React Native `StyleSheet` so the same styles work on web and Android.
 Styles that depend on the theme use a `createStyles` function, called with the
 current theme or its colors. Components select styles for interaction states
 (pressed, hovered, loading) without defining style values in JSX.
+
+Every size comes from `tokens.ts`: spacing, radius, border, control height,
+font sizes, icon size and stroke, opacity, form width. Never write a raw number
+in a style; if a size is missing, add it to `tokens.ts` first. Otherwise two
+screens drift apart by 2 pixels, then by 10. Colors come from the theme
+(`theme.ts`), never a hex value in a component. Icons go through `ui/Icon`
+or `ui/IconButton`, which apply the size and stroke.
 
 Screen implementations live in `screens/`, and the root layout in `layouts/`,
 alongside their styles. Keep only route files in `app/`: Expo Router would treat
@@ -172,10 +205,8 @@ come from `about.json`. Services requiring authentication are available once
 connected. **Refresh services** reloads the catalogue and connections while
 preserving the draft. The services connection screen is a separate feature.
 
-Authentication is handled by the shared API client, outside this builder. The
-current client does not yet attach a session: protected requests report the API's
-authentication error until the web authentication ticket (#41) is integrated. No login form
-or token handling is implemented in the builder. Navigation and browser reload
+Authentication is handled by the shared API client, outside this builder: it
+sends the session's access token. The page is only reachable when logged in. Navigation and browser reload
 warn about unsaved changes.
 
 `workflows/model.ts` handles editable documents, unique node ids and available
@@ -185,7 +216,7 @@ saves via POST or PUT. The form translates the API's field error codes and
 highlights the exact location, including fields inside either condition branch.
 Validation of parameters and references remains server-side.
 
-`npm run test:workflows` checks loading, saving, field error locations, schema
+`npm test` checks loading, saving, field error locations, schema
 parsing and reference visibility without external services. For a manual check
 with the local stack:
 
