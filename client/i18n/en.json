@@ -117,7 +117,7 @@
     "moveDown": "Move reaction {{number}} down",
     "removeReaction": "Remove reaction {{number}}",
     "addCondition": "Add a condition",
-    "removeCondition": "Remove",
+    "removeCondition": "Remove the condition (its reactions move to \"Always\")",
     "compare": "Compare two values",
     "left": "Data or text",
     "right": "Value to compare",
@@ -132,7 +132,7 @@
       "contains": "Contains",
       "not_contains": "Does not contain"
     },
-    "branchEnds": "The workflow ends here.",
+    "branchEnds": "Nothing runs here yet. Add a reaction, or move one here with the menu on its card.",
     "insertData": "Variables",
     "insertInto": "Insert a variable into {{field}}",
     "unsupportedField": "This field type is not supported yet.",
@@ -200,6 +200,19 @@
       "string": "Text",
       "number": "Number",
       "boolean": "Yes / No"
+    },
+    "thenHint": "Runs every time, in this order.",
+    "thenAlways": "Always do this",
+    "thenAlwaysHint": "Runs every time, in this order, before the condition.",
+    "conditionHint": "Then, depending on a comparison, run the \"If true\" reactions or the \"Otherwise\" ones.",
+    "placement": {
+      "label": "Where reaction {{number}} runs",
+      "steps": "Always",
+      "stepsHint": "Every time, before the condition",
+      "then": "If true",
+      "thenHint": "Only when the condition is true",
+      "else": "Otherwise",
+      "elseHint": "Only when the condition is false"
     }
   }
 }

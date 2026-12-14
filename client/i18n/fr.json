@@ -117,7 +117,7 @@
     "moveDown": "Descendre la réaction {{number}}",
     "removeReaction": "Supprimer la réaction {{number}}",
     "addCondition": "Ajouter une condition",
-    "removeCondition": "Retirer",
+    "removeCondition": "Supprimer la condition (ses réactions passent dans « Toujours »)",
     "compare": "Comparer deux valeurs",
     "left": "Donnée ou texte",
     "right": "Valeur à comparer",
@@ -132,7 +132,7 @@
       "contains": "Contient",
       "not_contains": "Ne contient pas"
     },
-    "branchEnds": "Le workflow se termine ici.",
+    "branchEnds": "Rien ne s’exécute ici pour l’instant. Ajoutez une réaction, ou déplacez-en une ici avec le menu de sa carte.",
     "insertData": "Variables",
     "insertInto": "Insérer une variable dans {{field}}",
     "unsupportedField": "Ce type de champ n’est pas encore pris en charge.",
@@ -200,6 +200,19 @@
       "string": "Texte",
       "number": "Nombre",
       "boolean": "Oui / Non"
+    },
+    "thenHint": "S’exécute à chaque fois, dans cet ordre.",
+    "thenAlways": "Toujours faire ceci",
+    "thenAlwaysHint": "S’exécute à chaque fois, dans cet ordre, avant la condition.",
+    "conditionHint": "Ensuite, selon une comparaison, exécuter les réactions « Si vrai » ou celles de « Sinon ».",
+    "placement": {
+      "label": "Où s’exécute la réaction {{number}}",
+      "steps": "Toujours",
+      "stepsHint": "À chaque fois, avant la condition",
+      "then": "Si vrai",
+      "thenHint": "Seulement si la condition est vraie",
+      "else": "Sinon",
+      "elseHint": "Seulement si la condition est fausse"
     }
   }
 }
