@@ -43,9 +43,12 @@ The build writes static files to `dist/`. Configure hosting to serve
 
 Each file in `app/` only exports a screen from `screens/`. `app/login.tsx` is `/login`.
 
+Ids go in the query (`?id=`), not in the path (`/runs/[id]`): the static export writes a
+path route as a file named `[id].html`, which nginx never matches, so the page would be a 404.
+
 | Route | Who sees it |
 | --- | --- |
-| `/`, `/workflows/builder` (web only) | Logged in |
+| `/`, `/workflows`, `/workflows/runs?id=`, `/run?id=`, `/workflows/builder` (web only) | Logged in |
 | `/login`, `/signup`, `/signup-sent` | Logged out |
 | `/confirm?token=`, `/server`, unknown routes | Everyone |
 
@@ -70,11 +73,13 @@ The logic is in `auth/session.ts`, without React, so `npm test` covers it.
 
 | Folder | What's in it |
 | --- | --- |
-| `components/ui/` | Our shadcn: `Button`, `Input`, `Label`, `Card`, `TextLink`, `Icon`, `IconButton`. Same names and variants as shadcn, written with `StyleSheet` so they work on Android. Generic: no app logic. |
+| `components/ui/` | Our shadcn: `Button`, `Input`, `Label`, `Card`, `TextLink`, `Icon`, `IconButton`, `Badge`, `Switch`. Same names and variants as shadcn, written with `StyleSheet` so they work on Android. Generic: no app logic. |
 | `components/form/` | Fields built from `ui/`: `FormField`, `EmailField`, `PasswordField` (with its show/hide toggle), `SubmitButton`... |
+| `components/layout/` | Page bricks: `Page`, `PageHeader`, `LoadState` (spinner or error with retry), `RefreshButton`, `Inline`, `MutedText`. |
 | `components/auth/`, ... | One folder per feature. Each component is one small brick. |
 
 A form's state lives in a hook (`auth/useLoginForm.ts`). The component only draws it.
+A page's data too: `api/useLoad.ts` loads it, and gives `reload` for the retry and refresh buttons.
 
 ## Component styles
 
@@ -229,6 +234,21 @@ with the local stack:
 - Reload the saved URL and check the values, references and
   branches. Change a field and save: the workflow id must stay the same.
 - Check a narrow browser window, dark mode and both languages.
+
+## Workflows and runs
+
+`/workflows` lists the user's workflows: what starts each one, an on/off switch, the last
+run, and links to its runs and to the builder (web only). `/workflows/runs?id=` lists
+a workflow's runs, newest first, with **Load more**. `/run?id=` shows one run: its status,
+duration and branch, then each step (the trigger first) with its output or error.
+
+| Rule | Otherwise |
+| --- | --- |
+| The switch flips at once, and back with the error under it if the server refuses. | A slow server makes the switch feel broken, or a refusal goes unseen. |
+| No auto refresh: each page has a **Refresh** button. | Polling every page for a demo: more code, more load. |
+| A step is named from the workflow as it is now. A node deleted since shows its raw id. | The API only gives a step's `node_id`. |
+
+The pages use the `ui/` bricks, not the builder's web-only CSS, so they work on Android too.
 
 ## API errors
 
