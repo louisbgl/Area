@@ -34,7 +34,21 @@ We use **opaque tokens**: random strings, stored hashed in Postgres. We don't us
 
 **Why:** revoking a token is one `DELETE`. Logout, admin disable and account deletion work instantly. The cost is one DB lookup per request, which is fine at our scale. JWTs would avoid that lookup, but revocation would be delayed and there are more pitfalls to defend.
 
-Web and mobile use the same mechanism. Mobile keeps both tokens in secure storage.
+Web and mobile get the same tokens. They keep them differently:
+
+| Client | Access token | Refresh token |
+| --- | --- | --- |
+| Web | In memory only | `httpOnly` cookie `area_refresh`. Login with `"token_delivery": "cookie"`, refresh with an empty body. |
+| Mobile | In memory only | The device's secure storage. Login and refresh with the token in the body, as before. |
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| On the web, the refresh token is never in a body: login and refresh put it in the cookie and send `refresh_token: null`. | A browser has no secure storage. An XSS reads `localStorage` and anything a script receives. | A script injected into the page steals a token that lasts 30 days. |
+| A refresh token that came in a cookie only goes back in a cookie. | Otherwise an XSS calls `/auth/refresh` with the cookie and reads the new token from the body. | The cookie protects nothing. |
+| The cookie is `Secure`, `SameSite=Strict`, with `Path=/auth`. | No other site's page sends it. Only `/auth/refresh` and `/auth/logout` receive it. | A page on another site could refresh or log out the user (CSRF). |
+| The web client and the API must share a site (same domain, any port or subdomain). CORS allows credentials only for `CORS_ORIGINS`, never `*`. | `SameSite=Strict` cookies don't cross sites. `localhost:8081` and `localhost:8080` are the same site. | The web can't stay logged in after a reload. |
+
+**Known limit:** while the page is open, an XSS can still send requests as the user. Nothing on the client prevents that: it's why the access token lasts 15 minutes. Over plain HTTP on anything but `localhost` (a LAN IP for example), the browser drops the `Secure` cookie: the web client then logs in again on each reload.
 
 | Rule | Why | Otherwise |
 | --- | --- | --- |
