@@ -3,7 +3,8 @@
 import asyncio
 import logging
 from copy import deepcopy
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -24,6 +25,25 @@ logger = logging.getLogger(__name__)
 # A transaction on a separate connection holds this lock across the engine's commits.
 RUNNER_LOCK = 43001
 INTERRUPTED = "Execution interrupted; external effects may have occurred. Not retried."
+# How late a cycle may be, on top of two intervals, before `/health` says the runner is down
+HEARTBEAT_GRACE = timedelta(seconds=10)
+
+
+@dataclass
+class Heartbeat:
+    """When the runner last finished a cycle. `/health` reads it."""
+
+    interval: float
+    last_beat: datetime = field(default_factory=lambda: datetime.now(UTC))
+    """Starts at creation: a runner that just started gets the same grace as a running one."""
+
+    def beat(self) -> None:
+        self.last_beat = datetime.now(UTC)
+
+    def is_stale(self) -> bool:
+        """No cycle finished in time: the loop died, hangs, or every cycle fails."""
+        allowed = timedelta(seconds=2 * self.interval) + HEARTBEAT_GRACE
+        return datetime.now(UTC) - self.last_beat > allowed
 
 
 async def _contexts(db: AsyncSession, user_id: UUID) -> dict[str, NodeContext]:
@@ -153,12 +173,18 @@ async def poll_once(sessions: async_sessionmaker[AsyncSession], registry: NodeRe
 
 
 async def run_hooks(
-    sessions: async_sessionmaker[AsyncSession], registry: NodeRegistry, interval: float
+    sessions: async_sessionmaker[AsyncSession],
+    registry: NodeRegistry,
+    interval: float,
+    heartbeat: Heartbeat | None = None,
 ) -> None:
-    """Run until cancelled. A failed poll keeps its cursor and is checked next cycle."""
+    """Run until cancelled. A failed poll keeps its cursor and is checked next cycle.
+    Only a cycle that finished beats: one failing every time shows as down."""
     while True:
         try:
             await poll_once(sessions, registry)
+            if heartbeat is not None:
+                heartbeat.beat()
         except Exception as exc:
             logger.warning("Hook runner cycle failed (%s)", type(exc).__name__)
         await asyncio.sleep(interval)
