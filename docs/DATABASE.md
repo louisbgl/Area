@@ -42,7 +42,7 @@ erDiagram
 | `users` | One row per account. The email is the username, unique whatever its case. |
 | `email_confirmations` | Pending email confirmations. Deleted once used. |
 | `auth_sessions` | One row per login: the access token and the refresh token, both hashed. |
-| `oauth_states` | Service connections in progress, between `start` and `callback`. Deleted at callback. |
+| `oauth_states` | Service connections in progress, between `start` and `complete`. Deleted at `complete`, or at `callback` if the user refused. |
 | `connections` | A user's connected services and their tokens. One per service per user. |
 | `workflows` | The workflow document, as JSON, plus `enabled` and `trigger_type`. |
 | `hook_states` | Where each workflow's hook is: ETag, last id seen... Depends on the service. |
@@ -88,12 +88,12 @@ Every table with an `id` uses a UUID v7. *Optional* means the column can be empt
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `state_hash` | bytea | Primary key. Hash of the OAuth `state` |
+| `state_hash` | bytea | Primary key. SHA-256 of the OAuth `state` |
 | `user_id` | uuid | → `users`. Who started the connection |
 | `service` | varchar | `github`, `ntfy`... |
 | `redirect_uri` | varchar | Where to send the client back |
 | `code_verifier` | varchar | PKCE secret, sent when exchanging the code |
-| `expires_at` | timestamptz | |
+| `expires_at` | timestamptz | 10 minutes. Expired ones are deleted when the same user starts again |
 
 ### `connections`
 
@@ -107,7 +107,7 @@ Every table with an `id` uses a UUID v7. *Optional* means the column can be empt
 | `expires_at` | timestamptz | Optional. Empty if the token doesn't expire |
 | `scopes` | varchar | Space-separated, as OAuth sends them |
 | `account_label` | varchar | Optional. Shown as "connected as ..." |
-| `created_at`, `updated_at` | timestamptz | |
+| `created_at`, `updated_at` | timestamptz | `created_at` is reset when the user connects again |
 
 ### `workflows`
 

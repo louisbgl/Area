@@ -74,18 +74,50 @@ use `NodeContext()`.
 
    ```python
    registry.register_service(
-       ServiceDefinition("local", "Local", "Local operations", "none")
+       ServiceDefinition("local", "Local", "Local operations")
    )
    registry.register_node(Echo())
    ```
 
-   Register a service once, before its nodes. Use `auth="oauth2"` for services
-   requiring OAuth2. Registration rejects unknown services and duplicate ids.
+   Register a service once, before its nodes. A service users must connect gets an
+   `oauth=OAuth2Config(...)`: see [Add an OAuth2 service](#add-an-oauth2-service).
+   Registration rejects unknown services and duplicate ids.
    The registry is created once per application startup in `main.py`.
 
 4. Start the server and inspect `GET /about.json` (public, no token). The service
    appears with `local.echo` under `reactions`, its required `message` parameter
    and declared output. No change to the route or workflow graph is needed.
+
+## Add an OAuth2 service
+
+The connection flow is generic (`connections/`): a service only brings its config.
+
+```python
+ServiceDefinition(
+    "example",
+    "Example",
+    "What it does",
+    oauth=OAuth2Config(
+        authorize_url="https://example.com/oauth/authorize",
+        token_url="https://example.com/oauth/token",
+        scopes=("issues:read",),
+        revoke=rfc7009("https://example.com/oauth/revoke"),
+        fetch_account=example.fetch_login,
+    ),
+)
+```
+
+| Field | Rule | Otherwise |
+| --- | --- | --- |
+| `scopes` | The narrowest that work. Write down why in the service module. | Users consent to more than we use, and a leaked token can do more. |
+| `revoke` | `rfc7009(url)` if the provider follows RFC 7009, your own function if not, `None` if it can't revoke. Raise `ProviderError` on failure. | Disconnecting leaves a live token at the provider. |
+| `fetch_account` | Optional. Returns the name shown as "connected as ...". Raise `ProviderError` on failure. | Any other exception fails the whole connection for a display name. |
+
+1. Register an app at the provider, with the callback `<PUBLIC_URL>/connections/<service>/callback`.
+2. Set `<SERVICE>_CLIENT_ID` and `<SERVICE>_CLIENT_SECRET` (service id in capitals) in `.env`.
+   Add both to `.env.example` and to the `server` environment in `docker-compose.yml`.
+   Without them, `start` answers `503 service_unavailable`.
+3. Test it like `server/tests/test_connections.py`: a fake provider behind `httpx2.MockTransport`.
 
 ## Add an action
 

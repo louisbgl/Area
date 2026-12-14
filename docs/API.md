@@ -80,22 +80,45 @@ sequenceDiagram
     S-->>C: {authorize_url}
     C->>P: open authorize_url in browser
     P->>S: GET .../callback?code&state
-    S->>P: exchange code (server side)
     S-->>C: 302 redirect_uri?...
+    C->>S: POST .../exchange or .../complete (OAuth2 connection)
 ```
 
 | | OIDC login | Connect a service (OAuth2) |
 | --- | --- | --- |
 | Start | `POST /auth/oidc/{provider}/start` (public) | `POST /connections/{service}/start` (needs a token) |
-| Callback | `GET /auth/oidc/{provider}/callback` | `GET /connections/{service}/callback` |
-| Back on the client | `redirect_uri?code=<one-time code>` | `redirect_uri?status=connected` or `?status=error&error=<code>` |
-| Then | `POST /auth/oidc/exchange {code}` returns tokens | Refresh `GET /connections` |
+| Callback | `GET /auth/oidc/{provider}/callback` | `GET /connections/{service}/callback`. Saves nothing. |
+| Back on the client | `redirect_uri?code=<one-time code>` | `redirect_uri?state=...&code=...`, or `?error=access_denied` / `?error=provider_error` |
+| Then | `POST /auth/oidc/exchange {code}` returns tokens | `POST /connections/{service}/complete {state, code}` (needs a token) returns the connection |
 
 Why `start` is a `POST` that returns a URL, instead of a link to open: a browser redirect can't carry the `Authorization` header. The server binds `state` to the logged-in user during `start`, then the client opens the URL.
 
 Why a one-time code and not tokens in the redirect: URLs end up in browser history and logs. The code is single-use and short-lived.
 
-`redirect_uri` must be in a server-side allow list (web origin + mobile deep link scheme). Otherwise the server answers `400 redirect_uri_not_allowed`.
+`redirect_uri` must be in a server-side allow list (`REDIRECT_URIS`: web page + mobile deep link), compared exactly. Otherwise the server answers `400 redirect_uri_not_allowed`.
+
+#### Connecting a service
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| The callback saves no token. The client finishes with `complete`, and the server checks that its user is the one who started. | The callback is a browser redirect: it carries no token, so the server can't tell who is at the browser. See the attack below. | Anyone can attach someone else's GitHub account to their own AREA account. |
+| A `state` is 32 random bytes, stored hashed, valid 10 minutes, and used once: `complete` deletes it before anything else, even when it fails. | A leaked or replayed `state` is useless. | An attacker gets as many tries as they want with one `state`. |
+| PKCE (S256) on every flow. The verifier never leaves the server. | A `code` is useless without the verifier, even though it passes through the client. | A `code` read in a URL or a log is enough to get the tokens. |
+| `redirect_uri` is compared exactly to the allow list. | `https://app.example.evil.io` starts with `https://app.example`. | The provider sends the `code` to a site the attacker controls. |
+| Connecting again replaces the tokens. | The old ones may be revoked or expired. | The user is stuck with a dead token. |
+| Disconnecting revokes the token at the provider when it can, deletes it whatever happens, and disables the user's workflows that use the service. | The user asked us to forget it. A workflow without its tokens can't run. `PATCH` enables it again once the service is reconnected. | A provider error leaves the user unable to disconnect, or the workflows fail on every event. |
+| Client id and secret come from `<SERVICE>_CLIENT_ID` and `<SERVICE>_CLIENT_SECRET`. Not set: `503 service_unavailable`. The service stays in `about.json`. | Saved workflows don't depend on the server config. | Hiding the service would make saved workflows invalid. |
+
+**The attack `complete` stops.** Alice already authorized AREA on GitHub, so GitHub skips the consent screen for her.
+
+1. Mallory, logged in to AREA, starts a GitHub connection. The `state` in the `authorize_url` belongs to her.
+2. She sends that URL to Alice, who opens it.
+3. GitHub sends Alice's browser to our callback with a `code` for **Alice's** GitHub account and Mallory's `state`.
+4. If the callback saved the tokens, they would go to the owner of the `state`: Mallory now runs workflows on Alice's GitHub.
+
+With `complete`, Alice's client sends the `code` with Alice's access token. The `state` belongs to Mallory: `400 invalid_state`, and the `state` is used up. Mallory never sees the `code`: it only went to Alice's browser, then to an allowed `redirect_uri`.
+
+**Known limits:** no token refresh yet (#47). Tokens are stored in clear until SEC-CRYPTO (#50). One account per service per user.
 
 ## Catalogue: `GET /about.json`
 
@@ -237,7 +260,6 @@ evaluation so the missing-value rule stays identical across all nodes.
 ### Decisions to confirm as a team
 
 - **Empty branch is valid** (`"else": []` above). It means "do nothing". It's the natural way to say "only when X". *Proposed, not decided.*
-- **Disconnecting a service disables the workflows that use it.** `PATCH` to re-enable returns `409 service_not_connected` until it's connected again. *Proposed.*
 
 ### Endpoints
 
@@ -290,6 +312,9 @@ Every 4xx/5xx response has this body, with `Content-Type: application/problem+js
 | `email_unavailable` | 503 | The confirmation email could not be sent. Nothing was saved, try again. |
 | `invalid_token` | 400 / 401 | Bad confirmation or refresh token. |
 | `redirect_uri_not_allowed` | 400 | `redirect_uri` not in the allow list. |
+| `invalid_state` | 400 | OAuth2 `state` unknown, expired, already used, of another service, or started by another user. |
+| `provider_error` | 502 | The third-party service refused the code or didn't answer. Start again. |
+| `service_unavailable` | 503 | The server has no client id or secret for this service. |
 | `not_found` | 404 | Unknown resource, or one the user doesn't own. |
 | `service_not_connected` | 409 | Enable a workflow that uses a service that is not connected. On save, it's an `errors[].code` of `validation_failed`, on the node's `type`. |
 | `not_implemented` | 501 | Route not built yet (temporary). |
