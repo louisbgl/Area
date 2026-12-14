@@ -14,7 +14,10 @@ PUBLIC = {
     ("post", "/auth/oidc/exchange"),
     ("get", "/about.json"),
     ("get", "/connections/{service}/callback"),
+    ("get", "/health"),
 }
+# A health report is not an error: its 503 has the same body as its 200
+NOT_PROBLEMS = {("get", "/health", "503")}
 
 
 def _operations() -> list[tuple[str, str, dict[str, Any]]]:
@@ -39,7 +42,7 @@ def test_protected_routes_document_401(method: str, path: str, op: dict[str, Any
 @pytest.mark.parametrize(("method", "path", "op"), _operations())
 def test_errors_are_problem_json(method: str, path: str, op: dict[str, Any]) -> None:
     for status, response in op["responses"].items():
-        if int(status) >= 400:
+        if int(status) >= 400 and (method, path, status) not in NOT_PROBLEMS:
             schema = response["content"]["application/problem+json"]["schema"]
             assert schema == {"$ref": "#/components/schemas/Problem"}
 

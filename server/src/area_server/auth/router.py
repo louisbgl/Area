@@ -1,6 +1,6 @@
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Cookie, Response, status
 from fastapi.responses import RedirectResponse
 
 from area_server.auth import models, service
@@ -9,17 +9,44 @@ from area_server.auth.schemas import (
     ConfirmRequest,
     Credentials,
     ExchangeRequest,
+    LoginRequest,
     RefreshRequest,
     StartRequest,
     TokenPair,
     User,
 )
 from area_server.db import Session
-from area_server.errors import not_implemented, problems
+from area_server.errors import ApiError, not_implemented, problems
 from area_server.mail import MailerDep
 from area_server.security import AccessToken, CurrentUser
 
 router = APIRouter(tags=["auth"])
+
+REFRESH_COOKIE = "area_refresh"
+# Only /auth/refresh and /auth/logout receive it: no other route sees the refresh token
+COOKIE_PATH = "/auth"
+
+
+def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
+    """`httpOnly`: no script reads it. `Strict`: no other site's page sends it.
+    `Secure`: HTTPS only, except on localhost, which browsers treat as secure."""
+    response.set_cookie(
+        REFRESH_COOKIE,
+        refresh_token,
+        max_age=int(service.REFRESH_TTL.total_seconds()),
+        path=COOKIE_PATH,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+
+def _deliver(pair: TokenPair, response: Response, delivery: str) -> TokenPair:
+    if delivery == "body":
+        return pair
+    assert pair.refresh_token is not None  # noqa: S101 - the service always issues one
+    _set_refresh_cookie(response, pair.refresh_token)
+    return pair.model_copy(update={"refresh_token": None})
 
 
 def _public(user: models.User) -> User:
@@ -62,17 +89,29 @@ async def confirm(body: ConfirmRequest, db: Session) -> None:
     responses=problems(401, 403, 422),
     summary="Log in with email and password",
 )
-async def login(body: Credentials, db: Session) -> TokenPair:
-    return await service.login(db, body.email, body.password.get_secret_value())
+async def login(body: LoginRequest, response: Response, db: Session) -> TokenPair:
+    pair = await service.login(db, body.email, body.password.get_secret_value())
+    return _deliver(pair, response, body.token_delivery)
 
 
 @router.post(
     "/auth/refresh",
     responses=problems(401, 422),
-    summary="Trade a refresh token for a new pair (the old one is revoked)",
+    summary="Trade a refresh token, from the body or the cookie, for a new pair "
+    "(the old one is revoked)",
 )
-async def refresh(body: RefreshRequest, db: Session) -> TokenPair:
-    return await service.refresh(db, body.refresh_token)
+async def refresh(
+    body: RefreshRequest,
+    response: Response,
+    db: Session,
+    cookie: Annotated[str | None, Cookie(alias=REFRESH_COOKIE)] = None,
+) -> TokenPair:
+    if body.refresh_token is not None:
+        return await service.refresh(db, body.refresh_token)
+    if cookie is None:
+        raise ApiError(401, "invalid_token", "Missing refresh token")
+    # It came in a cookie, so it goes back in one: in the body, a script could read it
+    return _deliver(await service.refresh(db, cookie), response, "cookie")
 
 
 @router.post(
@@ -81,8 +120,11 @@ async def refresh(body: RefreshRequest, db: Session) -> TokenPair:
     responses=problems(401),
     summary="Revoke the current session",
 )
-async def logout(token: AccessToken, db: Session) -> None:
+async def logout(token: AccessToken, response: Response, db: Session) -> None:
     await service.logout(db, token)
+    response.delete_cookie(
+        REFRESH_COOKIE, path=COOKIE_PATH, httponly=True, secure=True, samesite="strict"
+    )
 
 
 @router.get("/me", responses=problems(401), summary="The logged-in user")

@@ -31,7 +31,7 @@ ESLint uses the Expo configuration. Generated API types, build output and native
 project directories are excluded. Warnings fail `npm run lint`.
 
 The client GitHub Actions workflow runs four jobs on pull requests and pushes to
-`dev`: lint, type checking, server-address tests, and web/Android exports. Each job
+`dev`: lint, type checking, server-address and workflow tests, and web/Android exports. Each job
 uses the Node version from `.nvmrc`, caches npm downloads and runs `npm ci`.
 The Android export checks the JavaScript bundle and assets; it does not build an
 installable APK (issue #25).
@@ -45,7 +45,7 @@ Each file in `app/` only exports a screen from `screens/`. `app/login.tsx` is `/
 
 | Route | Who sees it |
 | --- | --- |
-| `/` | Logged in |
+| `/`, `/workflows/builder` (web only) | Logged in |
 | `/login`, `/signup`, `/signup-sent` | Logged out |
 | `/confirm?token=`, `/server`, unknown routes | Everyone |
 
@@ -185,6 +185,51 @@ server after updating its code: `docker compose up -d --build server`.
 TypeScript stays on 5.9 because openapi-typescript 7 requires TypeScript 5.
 It is excluded from Expo's version upgrades to preserve that compatibility.
 
+## Web workflow builder
+
+Open `/workflows/builder` from the home page to create a workflow. To edit an
+existing workflow, open `/workflows/builder?id=<workflow-id>`. The web editor uses
+HTML controls and its neighboring CSS file; Android shows a web-only notice.
+
+1. Use the shared authenticated API session once the authentication ticket is integrated.
+2. Name the workflow and choose its trigger service and event.
+3. Add reactions, fill their parameters, and use **Variables** to map outputs
+   from earlier nodes. Reactions can be moved or removed.
+4. Optionally add a condition and reactions in its **If true** / **Otherwise**
+   branches. Each branch only offers data from its own preceding nodes.
+5. Save. The URL gains the saved workflow id; subsequent saves update it.
+   Workflows start disabled; use the activation checkbox when ready.
+
+Services, node types, scalar parameter forms, defaults, enums and output keys
+come from `about.json`. Services requiring authentication are available once
+connected. **Refresh services** reloads the catalogue and connections while
+preserving the draft. The services connection screen is a separate feature.
+
+Authentication is handled by the shared API client, outside this builder: it
+sends the session's access token. The page is only reachable when logged in. Navigation and browser reload
+warn about unsaved changes.
+
+`workflows/model.ts` handles editable documents, unique node ids and available
+references. `workflows/parameters.ts` reads the node parameter schemas.
+`workflows/api.ts` loads catalogue, connections and optional saved workflow and
+saves via POST or PUT. The form translates the API's field error codes and
+highlights the exact location, including fields inside either condition branch.
+Validation of parameters and references remains server-side.
+
+`npm test` checks loading, saving, field error locations, schema
+parsing and reference visibility without external services. For a manual check
+with the local stack:
+
+- Create an ntfy **Message received** trigger, add two **Send notification**
+  reactions and insert trigger data into their messages without writing JSON.
+- Add a condition on the trigger message, with one reaction in each branch.
+  Check that the other branch and later nodes never appear in the data picker.
+- Use an invalid topic (for example `bad topic`) and save: the API's `422` must
+  highlight that topic field and focus it. Correct it and save successfully.
+- Reload the saved URL and check the values, references and
+  branches. Change a field and save: the workflow id must stay the same.
+- Check a narrow browser window, dark mode and both languages.
+
 ## API errors
 
 Place `ApiErrorNotice` next to the action that failed and pass the server's
@@ -197,3 +242,5 @@ while that request runs. Network failures use the client code `network_error`.
 <ApiErrorNotice code={getErrorCode(error)} />
 <ApiErrorNotice code="network_error" onRetry={reload} retrying={loading} />
 ```
+
+Service logos in `public/services/` come from [Simple Icons](https://github.com/simple-icons/simple-icons), distributed under CC0. New catalogue services without a bundled logo display their initial.

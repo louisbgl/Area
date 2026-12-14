@@ -29,6 +29,7 @@ export default function AppStack({ onToggleTheme, themeReady }: Props) {
     }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" options={{ title: 'AREA' }} />
+        <Stack.Screen name="workflows/builder" options={{ title: t('builder.title') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" options={{ title: t('auth.login.title') }} />

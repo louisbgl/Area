@@ -1,6 +1,6 @@
 import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import AccountBar from '../components/AccountBar';
 import ApkLink from '../components/ApkLink';
 import TextLink from '../components/ui/TextLink';
@@ -17,6 +17,7 @@ export default function HomeScreen() {
       <Text style={styles.body}>{t('home.description')}</Text>
       <Text style={styles.body}>{t('home.comingSoon')}</Text>
       <TextLink href="/server">{t('server.title')}</TextLink>
+      {Platform.OS === 'web' && <TextLink href="/workflows/builder">{t('builder.title')}</TextLink>}
       <ApkLink />
       <AccountBar />
     </View>
