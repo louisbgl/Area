@@ -170,7 +170,30 @@ uv run mypy src tests
 uv run pytest
 ```
 
-The complete test suite requires Docker for database tests. The catalogue does not
-execute workflows: engine execution, hook scheduling and real service integrations
-are separate issues. Adding a node should touch its implementation, registration
-and tests, without changing the engine or the `/about.json` route.
+The complete test suite requires Docker for database tests. Adding a node should
+touch its implementation, registration and tests, without changing the engine or
+the `/about.json` route.
+
+## Execute a workflow
+
+`workflows/engine.py` exposes `execute_workflow(db, workflow, graph, event, registry,
+contexts=None)`. The caller supplies the saved workflow, its validated compiled
+graph, an `Event`, and optional `NodeContext` instances keyed by service id. Use a
+dedicated `AsyncSession` with `expire_on_commit=False`: the engine commits its own
+progress. It returns the persisted `Run`.
+
+The engine copies the workflow definition and event output into a running run,
+then walks from `trigger`. The trigger publishes the event without polling.
+Reactions resolve key paths, validate the resolved parameters, then execute through
+the registry. Conditions resolve both operands and follow only `then` or `else`.
+An empty chosen branch ends the run successfully.
+
+Each visited node gets a `RunStep` in execution order, including the trigger and
+condition (whose output is `{"result": true}` or `{"result": false}`). Unvisited
+nodes have no step. Each completed step is committed with its output or error and
+UTC start/end dates. A node failure marks both the step and run as failed and stops
+execution, preserving previous successes. Database failures propagate to the caller.
+Service implementations must keep credentials out of their errors and outputs.
+
+This function has no HTTP endpoint, scheduler, polling, deduplication or retries.
+Those remain the caller's responsibility; calling it twice creates two runs.
