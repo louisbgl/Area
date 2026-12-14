@@ -22,6 +22,12 @@ ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://unused@127.0.0.1:1/unused")
 
 
+@pytest.fixture(autouse=True)
+def disable_background_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Tests control cycles explicitly and must never poll the developer's database.
+    monkeypatch.setenv("HOOK_RUNNER_ENABLED", "false")
+
+
 @pytest.fixture(scope="session")
 def db_url() -> Iterator[str]:
     """A fresh Postgres, migrated with the real migrations (not `create_all`).

@@ -138,8 +138,11 @@ async def poll(
   Cover all pages, not only the first page.
 - Otherwise, return new events and the next cursor. Each `Event` carries a stable
   service event `id` and an `output` dictionary matching the declared outputs.
+- Fetch every relevant page before returning a batch. If any page fails, raise
+  without returning a partial batch or advancing the saved boundary. Cover equal
+  timestamps and overlapping pages in the service's tests.
 - Return JSON-serializable cursor state. Do not write to the database or start runs
-  inside `poll`. The future hook runner owns deduplication, persistence and scheduling,
+  inside `poll`. The hook runner owns deduplication, persistence and scheduling,
   and saves the cursor only after processing all events.
 
 Register the instance with `register_node`; it appears under `actions` automatically.
@@ -197,3 +200,22 @@ Service implementations must keep credentials out of their errors and outputs.
 
 This function has no HTTP endpoint, scheduler, polling, deduplication or retries.
 Those remain the caller's responsibility; calling it twice creates two runs.
+
+## Background detection
+
+The API starts `hooks/runner.py` in its lifespan. `HOOK_POLL_INTERVAL` configures
+seconds between cycles (default 30); `HOOK_RUNNER_ENABLED=false` disables it.
+`poll_once(sessions, registry)` runs one cycle directly for deterministic tests.
+The PostgreSQL advisory lock permits one active cycle across API processes.
+
+The runner calls each enabled workflow's action with its user's credentials and
+saved cursor, creates seen-event records and pending runs atomically, then calls
+`execute_run(db, run, graph, registry, contexts)` on those existing runs. This avoids
+the second run that calling `execute_workflow` would create. Only pending runs can
+start. On restart, previously running runs fail as interrupted and are not replayed.
+
+Test with `uv run pytest tests/test_hook_runner.py tests/test_hook_lifecycle.py`
+from `server/`, with Docker running. Tests use a fake paginated provider and real
+PostgreSQL: no OAuth account or external API call is needed.
+See [ADR 0006](docs/adr/0006-background-polling.md) for baseline, cursor, crash and
+external-effect guarantees, and the planned GitHub polling contract.

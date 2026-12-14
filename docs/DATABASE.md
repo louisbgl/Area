@@ -180,6 +180,16 @@ The database can't revoke tokens at GitHub and others. The server must do that b
 
 ## Decisions
 
+### Seen events and pending runs commit together
+
+The background runner records every unseen event and its pending run in the same
+transaction. The event primary key is scoped to the workflow, so two workflows
+on the same trigger each run once. The cursor advances only after execution of
+the complete batch. A restart can re-read that batch safely. Pending runs execute
+from their saved definitions; interrupted running runs fail without automatic
+replay. Activation changes reset the cursor to establish a fresh baseline.
+See [ADR 0006](adr/0006-background-polling.md) for scheduling and external-effect limits.
+
 ### `enabled` and `trigger_type` are columns
 
 The rest of the workflow is one JSON column, saved and loaded whole.
