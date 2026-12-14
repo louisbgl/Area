@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-14
-- **Deciders:** Mathys, to review with the team
+- **Deciders:** Mathys, Louis, to review with the team
 - **Why this deserves a record:** a restart must not lose detected events or create duplicate runs.
 
 ## Context
