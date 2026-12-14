@@ -1,6 +1,6 @@
 # 0005. Workflow engine: strict document outside, graph inside
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Deciders:** Lucas (to review with Louis and Mathys)
 - **Why this deserves a record:** the workflow format is the center of the product. The API, the database, the builder, the engine and the run history all depend on it.
