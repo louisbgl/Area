@@ -90,11 +90,13 @@ def authorize_url(
         "response_type": "code",
         "client_id": client.client_id,
         "redirect_uri": callback_url,
-        "scope": " ".join(config.scopes),
         "state": state,
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",
     }
+    # No scope at all is how some providers (GitHub) say "public data only"
+    if config.scopes:
+        params["scope"] = " ".join(config.scopes)
     return str(httpx2.URL(config.authorize_url).copy_merge_params(params))
 
 
