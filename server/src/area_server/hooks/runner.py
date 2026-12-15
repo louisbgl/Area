@@ -80,14 +80,27 @@ async def _execute_pending(
             if run is None or run.status != "pending":
                 continue
             workflow = await db.get(Workflow, run.workflow_id)
-            if workflow is None:
+            if workflow is None or not workflow.enabled:
                 continue
             try:
                 graph = compile_workflow(WorkflowInput.model_validate(run.definition))
                 contexts = await _contexts(db, workflow.user_id)
                 if _missing_connection(registry, services_used(graph), contexts):
                     continue
-                await execute_run(db, run, graph, registry, contexts)
+
+                async def resolve_context(
+                    service_id: str, user_id: UUID = workflow.user_id
+                ) -> NodeContext:
+                    if registry.services[service_id].auth != "oauth2":
+                        return NodeContext()
+                    async with httpx2.AsyncClient(timeout=10) as http:
+                        await refresh_expired(db, http, registry, user_id, service_id)
+                    available = await _contexts(db, user_id)
+                    if service_id not in available:
+                        raise ValueError(f"Missing credentials for service: {service_id}")
+                    return available[service_id]
+
+                await execute_run(db, run, graph, registry, contexts, resolve_context)
             except Exception as exc:
                 await db.rollback()
                 run = await db.get(Run, run_id)
@@ -104,6 +117,11 @@ async def _poll_workflow(
     sessions: async_sessionmaker[AsyncSession], registry: NodeRegistry, workflow_id: UUID
 ) -> None:
     async with sessions() as db:
+        user_id = await db.scalar(select(Workflow.user_id).where(Workflow.id == workflow_id))
+        if user_id is None:
+            return
+        async with httpx2.AsyncClient(timeout=10) as http:
+            await refresh_expired(db, http, registry, user_id)
         # Serialize polling with edits, toggles and deletion of this workflow.
         workflow = await db.scalar(
             select(Workflow).where(Workflow.id == workflow_id).with_for_update()

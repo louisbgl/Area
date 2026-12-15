@@ -571,3 +571,34 @@ def test_expired_token_without_refresh_requires_reconnection(
     refresh_connections(db_url, hub)
     assert client.get("/connections", headers=alice).json()[0]["status"] == "broken"
     assert len(hub.sent("/token")) == count
+
+
+@pytest.mark.parametrize("cancel_recovery", [False, True])
+def test_failed_refresh_disables_workflows_and_reconnect_respects_user_choice(
+    client: TestClient, db_url: str, alice: dict[str, str], hub: FakeHub, cancel_recovery: bool
+) -> None:
+    connect(client, alice)
+    add_workflow(db_url, EMAIL, "hub.new_issue", "local.send")
+    add_workflow(db_url, EMAIL, "local.tick", "hub.comment")
+    add_workflow(db_url, EMAIL, "local.tick", "local.send")
+    sql(db_url, "UPDATE workflows SET enabled = false WHERE trigger_type = 'hub.new_issue'")
+    sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
+    original = hub.token
+    hub.token = (400, {"error": "invalid_grant"})
+    refresh_connections(db_url, hub)
+    assert sql(
+        db_url, "SELECT enabled, oauth_suspended FROM workflows ORDER BY definition->>'name'"
+    ) == [(False, False), (False, True), (True, False)]
+    listed = client.get("/workflows", headers=alice).json()
+    assert any(not item["enabled"] for item in listed)
+    if cancel_recovery:
+        suspended = next(item for item in listed if item["name"] == "local.tick to hub.comment")
+        response = client.patch(
+            f"/workflows/{suspended['id']}", json={"enabled": False}, headers=alice
+        )
+        assert response.status_code == 200
+    hub.token = original
+    connect(client, alice)
+    assert sql(
+        db_url, "SELECT enabled, oauth_suspended FROM workflows ORDER BY definition->>'name'"
+    ) == [(False, False), (not cancel_recovery, False), (True, False)]

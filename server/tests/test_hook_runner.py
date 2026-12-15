@@ -575,3 +575,71 @@ def test_broken_reaction_connection_also_suspends_a_public_trigger(
         assert [run.status for run in await history(sessions)] == ["pending"]
 
     asyncio.run(scenario())
+
+
+def test_token_expiring_between_reactions_is_refreshed_before_use(
+    sessions: async_sessionmaker[AsyncSession],
+    nodes: tuple[NodeRegistry, PagedAction, RecordingSend],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx2
+    from sqlalchemy import text
+
+    registry, action, _ = nodes
+    tokens: list[str | None] = []
+    refresh_requests: list[httpx2.Request] = []
+    original_client = httpx2.AsyncClient
+
+    def provider(request: httpx2.Request) -> httpx2.Response:
+        refresh_requests.append(request)
+        return httpx2.Response(200, json={"access_token": "renewed", "expires_in": 3600})
+
+    monkeypatch.setenv("HUB_CLIENT_ID", "client")
+    monkeypatch.setenv("HUB_CLIENT_SECRET", "secret")
+    monkeypatch.setattr(
+        httpx2,
+        "AsyncClient",
+        lambda **kwargs: original_client(transport=httpx2.MockTransport(provider), **kwargs),
+    )
+
+    class ExpireToken(RecordingSend):
+        async def execute(self, params: SendParams, context: NodeContext) -> dict[str, Any]:
+            if params.message == "expire":
+                async with sessions() as db:
+                    await db.execute(
+                        text("UPDATE connections SET expires_at = now() - interval '1 second'")
+                    )
+                    await db.commit()
+            else:
+                tokens.append(context.access_token)
+            return {"id": "sent"}
+
+    reaction = ExpireToken()
+    registry.reactions["local.send"] = reaction
+    oauth_reaction = ExpireToken()
+    oauth_reaction.id = "hub.comment"
+    registry.reactions["hub.comment"] = oauth_reaction
+
+    async def scenario() -> None:
+        workflow = await add_workflow(sessions)
+        async with sessions() as db:
+            saved = await db.get(Workflow, workflow.id)
+            assert saved is not None
+            definition = deepcopy(saved.definition)
+            definition["steps"] = [
+                {"id": "expire", "type": "local.send", "params": {"message": "expire"}},
+                {"id": "send", "type": "hub.comment", "params": {"message": "deliver"}},
+            ]
+            saved.definition = definition
+            connection = await db.scalar(select(Connection))
+            assert connection is not None
+            connection.refresh_token = "refresh"
+            await db.commit()
+        await runner.poll_once(sessions, registry)
+        action.pages = [events(1)]
+        await runner.poll_once(sessions, registry)
+        assert tokens == ["renewed"]
+        assert len(refresh_requests) == 1
+        assert [run.status for run in await history(sessions)] == ["succeeded"]
+
+    asyncio.run(scenario())

@@ -80,9 +80,13 @@ token, marks the connection `broken`. `GET /connections` exposes `status` as
 accepted when enabling a workflow. Hooks and pending runs needing an unavailable
 OAuth connection are suspended, including when that connection belongs to a reaction
 rather than the trigger. Their cursor is retained and pending runs wait for recovery.
-The workflow's `enabled` preference is preserved: reconnecting replaces the credentials,
-clears `broken`, and resumes enabled workflows on the next cycle. Workflows explicitly
-disabled by the user stay disabled. Already running calls are not cancelled.
+Dependent workflows are set to `enabled=false`, so their API state reflects the
+suspension. An internal `oauth_suspended` marker distinguishes this from a user
+decision. Reconnecting replaces the credentials, clears `broken`, and reactivates
+only suspended workflows whose required services are all connected. Explicit edits,
+disabling or disconnecting cancel automatic recovery. Already running calls are
+not cancelled. Before polling and before each OAuth reaction, expiry is checked
+again and the token is refreshed if needed; a failed refresh prevents the call.
 
 Missing server-side provider configuration prevents refresh without invalidating the
 grant; expired credentials still cannot be used. Restoring configuration allows retry.
