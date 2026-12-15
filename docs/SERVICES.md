@@ -7,6 +7,7 @@ How to add one: [HOWTOCONTRIBUTE.md](../HOWTOCONTRIBUTE.md). The live list of ac
 | --- | --- | --- | --- | --- |
 | ntfy | None | None | `ntfy.message_received` | `ntfy.send` |
 | GitHub | OAuth App | No scope: public data, read-only | `github.new_issue` | |
+| YouTube | Google OAuth client | `youtube`: the whole account | `youtube.new_liked_video` | `youtube.add_to_playlist` |
 
 ## ntfy
 
@@ -62,6 +63,65 @@ Polls `GET /repos/{owner}/{repo}/issues`, newest first.
 | The event id is the issue's global `id`. | It never changes, even if the issue moves. | |
 | `body` is an empty string when the issue has none. `labels` are the names, comma-separated. | Key paths only take scalars, and refuse null. | A workflow using `{{ trigger.body }}` fails on every issue without a description. |
 
+## YouTube
+
+### Access
+
+We register a Google OAuth client ("Web application") and ask for the `youtube` scope.
+
+| Option | What the token can do | Why not |
+| --- | --- | --- |
+| **`youtube`** (chosen) | Read **and manage** the whole YouTube account: playlists, likes, subscriptions, comments. | |
+| `youtube.readonly` | Read the account, liked videos included. | Can't add to a playlist. |
+| `youtube.force-ssl` | The same as `youtube`, plus deleting comments and captions. | Broader, for nothing. |
+
+Google has no scope for "playlists only": adding to a playlist takes the whole account.
+
+The authorize URL carries `access_type=offline` and `prompt=consent`. Without the first,
+Google sends no refresh token, and the connection breaks when the access token expires,
+after an hour. Without the second, Google only sends it on the very first consent.
+
+**Bad:** the app stays in Google's "Testing" mode. Only the test users listed in the
+Google Auth Platform (100 at most) can connect, and their refresh tokens expire after
+7 days: they must connect again every week. Publishing the app needs Google's review of
+the `youtube` scope.
+
+**Bad:** the API gives the project 10,000 quota units a day, for every user together.
+
+To set it up: in Google Cloud, enable "YouTube Data API v3", then in the Google Auth
+Platform add the test users, the `youtube` scope, and a "Web application" client with
+the redirect URI `<PUBLIC_URL>/connections/youtube/callback`. Its id and secret go in
+`YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET`.
+
+### New liked video (`youtube.new_liked_video`)
+
+Polls the liked videos playlist (`GET /playlistItems?playlistId=LL`), newest like first.
+Its `snippet.publishedAt` is when the video was liked, not when it was published.
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| The cursor is the date of the newest like, plus the videos liked in that same second. | Likes are sorted by date, and two can share a second. | With the date alone, a like in the cursor's second is lost. |
+| The baseline reads the first page only. | Its first item is the newest like. | Reading all likes costs a unit per 50, for nothing. |
+| New likes are read page after page, until a page holds an old one. | More than 50 likes can happen between two checks. | Likes past the first page are missed. |
+| The event id is the video id plus the like date. | Unliking and liking again is a new like. | Liking a video again never fires. |
+| A workflow is checked at most once per `YOUTUBE_MIN_POLL_SECONDS` (300 by default), whatever `HOOK_POLL_INTERVAL` is. | The quota is shared by everyone. | At the runner's 30 seconds, 3 workflows use the whole quota. |
+| `is_short` is `true` for videos of at most 3 minutes that are vertical or square. | The API has no "is a Short" flag. The player's size, asked at a fixed width (`maxWidth`), follows the video's ratio. | |
+| A video without details (deleted, private, live) still fires, with `duration_seconds` 0 and `is_short` false. | We'd rather fire too often than miss a like. | |
+
+Cost: 1 unit per check, plus 1 (`GET /videos`) when there are new likes.
+
+**Bad:** a vertical video of 3 minutes or less that isn't a Short counts as one. So does a
+square one.
+
+### Add to playlist (`youtube.add_to_playlist`)
+
+`POST /playlistItems` adds the video at the end of a playlist the user owns.
+It costs 50 units, so the quota allows about 200 a day.
+
+It doesn't check whether the video is already in the playlist: that would cost a call
+per run. A video ends up twice only when liked again, or when two workflows add to the
+same playlist.
+
 ## Delegated credential lifecycle
 
 The server obtains tokens through the generic OAuth2 code flow with PKCE and stores
@@ -96,3 +156,4 @@ Disconnecting asks the provider to revoke the grant when supported, then deletes
 stored credentials and disables dependent workflows even if revocation fails. These
 workflows require explicit reactivation after a new connection. GitHub revokes the
 whole app grant; providers using RFC 7009 may revoke only the submitted access token.
+Google revokes the refresh token along with the access token.

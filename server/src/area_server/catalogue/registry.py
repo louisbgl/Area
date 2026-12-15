@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Annotated, Any, Literal, cast, get_args
 
 from fastapi import Depends, Request
@@ -10,7 +11,7 @@ from area_server.catalogue.conditions import Comparison
 from area_server.catalogue.nodes import ActionDefinition, ConditionDefinition, ReactionDefinition
 from area_server.catalogue.schemas import ConditionOperator
 from area_server.connections.oauth2 import OAuth2Config
-from area_server.services import github, ntfy
+from area_server.services import github, ntfy, youtube
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,12 @@ def create_registry() -> NodeRegistry:
     ntfy_url = os.getenv("NTFY_URL", ntfy.DEFAULT_URL)
     registry.register_node(ntfy.SendNotification(ntfy_url))
     registry.register_node(ntfy.MessageReceived(ntfy_url))
+    registry.register_service(
+        ServiceDefinition("youtube", "YouTube", "Liked videos and playlists", youtube.OAUTH)
+    )
+    min_interval = float(os.getenv("YOUTUBE_MIN_POLL_SECONDS", "300"))
+    registry.register_node(youtube.NewLikedVideo(timedelta(seconds=min_interval)))
+    registry.register_node(youtube.AddToPlaylist())
     return registry
 
 
