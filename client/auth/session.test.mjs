@@ -172,6 +172,35 @@ test('web refresh sends an empty body: the cookie carries the token', async () =
   assert.equal(server.requests[0].credentials, 'include');
 });
 
+for (const delivery of ['cookie', 'body']) {
+  test(`${delivery} logout refreshes an expired access token and revokes the session`, async () => {
+    let active = true;
+    const { session, store, server } = setup(delivery, {
+      'POST /auth/login': () => delivery === 'cookie' ? webTokens(1) : tokens(1),
+      'POST /auth/logout': (request) => {
+        if (request.headers.get('Authorization') !== 'Bearer access-2') return expired();
+        active = false;
+        return new Response(null, { status: 204 });
+      },
+      'POST /auth/refresh': () => active
+        ? delivery === 'cookie' ? webTokens(2) : tokens(2)
+        : dead(),
+    });
+    await session.login('a@b.c', 'password1234');
+
+    await session.logout();
+
+    assert.equal(active, false);
+    assert.equal(store.token, null);
+    assert.deepEqual(server.requests.map(request => request.route), [
+      'POST /auth/login', 'POST /auth/logout', 'POST /auth/refresh', 'POST /auth/logout',
+    ]);
+    assert.equal(server.requests[3].auth, 'Bearer access-2');
+    assert.equal(server.requests[3].credentials, 'include');
+    assert.equal(await session.refresh(), false);
+  });
+}
+
 test('logout clears the device even when the server is down', async () => {
   const server = fakeServer({ 'POST /auth/login': () => tokens(1) });
   const store = memoryStore('body');
