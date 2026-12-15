@@ -2,7 +2,7 @@ import type { Theme } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { errorColors } from '../theme';
 import { fonts } from '../typography';
-import { borderWidth, controlHeight, dimmed, fontSize, formWidth, lineHeight, radius, space } from '../tokens';
+import { borderWidth, controlHeight, dimmed, fontSize, lineHeight, radius, space } from '../tokens';
 
 export function createStyles({ dark, colors }: Theme) {
   const alertColors = errorColors[dark ? 'dark' : 'light'];
@@ -17,11 +17,10 @@ export function createStyles({ dark, colors }: Theme) {
       backgroundColor: alertColors.background,
       borderColor: alertColors.border,
       width: '100%',
-      maxWidth: formWidth,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: space.md,
-      padding: space.lg,
+      padding: space.xl,
       borderWidth,
       borderRadius: radius.surface,
     },

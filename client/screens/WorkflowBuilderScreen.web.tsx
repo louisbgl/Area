@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import ApiErrorNotice from '../components/ApiErrorNotice';
-import { errorColors } from '../theme';
+import { errorColors, uiColors } from '../theme';
 import { fonts } from '../typography';
 import { availableVariables, moveStep, nextNodeId, removeCondition } from '../workflows/model';
 import type { Placement, WorkflowDocument } from '../workflows/model';
@@ -69,14 +69,15 @@ export default function WorkflowBuilderScreen() {
     '--builder-text': theme.colors.text,
     '--builder-border': theme.colors.border,
     '--builder-primary': theme.colors.primary,
+    '--builder-muted': uiColors[theme.dark ? 'dark' : 'light'].muted,
     '--builder-error': errorColors[theme.dark ? 'dark' : 'light'].accent,
     '--builder-font': fonts.regular,
     '--builder-heading': fonts.bold,
+    '--builder-semibold': fonts.semibold,
   } as CSSProperties;
   const title = t(workflowId ? 'builder.editTitle' : 'builder.title');
 
-  const heading = <header className="builder-heading"><span className="builder-eyebrow">AREA / WORKFLOWS</span>
-    <h1>{title}</h1></header>;
+  const heading = <header className="builder-heading"><h1>{title}</h1></header>;
 
   if (!data) return <main className="area-builder" style={style}><div className="builder-page">{heading}
     {builder.loading ? <p role="status">{t('builder.loading')}</p>
@@ -118,7 +119,7 @@ export default function WorkflowBuilderScreen() {
 
           <section className="builder-section" aria-labelledby="builder-reactions-title">
             <h2 id="builder-reactions-title"><span className="builder-section-number">2</span>{t(condition ? 'builder.thenAlways' : 'builder.then')}</h2>
-            <p className="builder-muted builder-section-hint">{t(condition ? 'builder.thenAlwaysHint' : 'builder.thenHint')}</p>
+            <p className="builder-muted">{t(condition ? 'builder.thenAlwaysHint' : 'builder.thenHint')}</p>
             <div tabIndex={-1} data-field-loc="steps"><FieldError loc="steps" errors={builder.fields} /></div>
             <ReactionList steps={workflow.steps} loc="steps" workflow={workflow} catalogue={data.catalogue}
               connected={connected} errors={builder.fields} onChange={steps => builder.change({ ...workflow, steps })}
@@ -127,7 +128,7 @@ export default function WorkflowBuilderScreen() {
 
           <section className="builder-section" aria-labelledby="builder-condition-title">
             <h2 id="builder-condition-title"><span className="builder-section-number">3</span>{t('builder.condition')}<span className="builder-optional">{t('builder.optional')}</span></h2>
-            <p className="builder-muted builder-section-hint">{t('builder.conditionHint')}</p>
+            <p className="builder-muted">{t('builder.conditionHint')}</p>
             {condition ? <>
               <div className="builder-panel">
                 <div className="builder-condition-heading"><GitBranch size={19} aria-hidden />

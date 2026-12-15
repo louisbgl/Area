@@ -17,6 +17,7 @@ import IconButton from '../components/ui/IconButton';
 import TextLink from '../components/ui/TextLink';
 import Icon from '../components/ui/Icon';
 import { uiColors } from '../theme';
+import { cssVariables } from '../tokens';
 import { fonts } from '../typography';
 import './AppShell.css';
 
@@ -39,6 +40,7 @@ export default function AppShell({ children, enabled, onToggleTheme, themeReady 
   if (!enabled) return children;
   const palette = theme.dark ? 'dark' : 'light';
   const style = {
+    ...cssVariables,
     '--shell-bg': theme.colors.background,
     '--shell-panel': theme.colors.card,
     '--shell-text': theme.colors.text,
