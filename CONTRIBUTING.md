@@ -41,6 +41,33 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy src tests && 
 
 The same checks run on every pull request (`Server` workflow), plus a Docker build and a CodeQL security scan. A red check means the PR can't be merged.
 
+#### OpenAPI contract tests
+
+```sh
+uv run pytest tests/test_api_contract.py -v
+```
+
+Schemathesis generates up to 10 requests per operation in anonymous and authenticated modes,
+against the real FastAPI app and an isolated Postgres with the real migrations. The
+authenticated mode registers and confirms a local account, then obtains real session
+tokens. A successful scenario also checks registration, confirmation, login, refresh,
+logout, profile, connections list, workflow CRUD and persisted run history/details.
+No live GitHub or ntfy account is needed; the workflow stays disabled.
+
+Checks reject server errors, undocumented status codes, wrong content types, missing
+required response headers and response bodies that violate the schema. They do not
+require every schema-valid input to succeed: a generated token may be expired or a
+workflow may violate business rules. Two deliberate response mutations verify that an
+undocumented status and an invalid body are rejected.
+
+The three `/auth/oidc/` operations are explicitly skipped until #40 implements them:
+their current placeholders always return `501`. Remove that skip when implementing
+OIDC. Other OAuth2 connection routes are included in generated tests, but successful
+provider exchanges remain covered by `test_connections.py` with a fake provider;
+contract generation does not complete a live external OAuth2 login.
+
+These tests run in the existing required `Server / Tests` job on every pull request.
+
 ### Manual API testing
 
 Open `bruno/` in [Bruno](https://www.usebruno.com) to run the API flows by hand. Setup and conventions: [bruno/README.md](bruno/README.md).
