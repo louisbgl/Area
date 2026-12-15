@@ -119,9 +119,14 @@ export function createSession(
     },
 
     async logout() {
-      // Best effort: the tokens leave this device even if the server can't be reached
-      await post('/auth/logout').catch(() => undefined);
-      await forget();
+      try {
+        const response = await post('/auth/logout');
+        if (await accessExpired(response) && await refresh()) await post('/auth/logout');
+      } catch {
+        // Best effort: clear local tokens even when the server can't be reached.
+      } finally {
+        await forget();
+      }
     },
 
     /** `fetch` for the API client: adds the access token, refreshes it once when it expired. */
