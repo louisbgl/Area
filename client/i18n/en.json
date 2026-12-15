@@ -196,6 +196,10 @@
       },
       "github": {
         "new_issue": "New issue"
+      },
+      "youtube": {
+        "new_liked_video": "New liked video",
+        "add_to_playlist": "Add to playlist"
       }
     },
     "parameters": {
@@ -203,7 +207,9 @@
       "message": "Message",
       "title": "Title",
       "priority": "Priority",
-      "repo": "Repository"
+      "repo": "Repository",
+      "playlist_id": "Playlist ID",
+      "video_id": "Video ID"
     },
     "outputs": {
       "message": "Message",
@@ -214,7 +220,14 @@
       "body": "Description",
       "url": "Link",
       "author": "Author",
-      "labels": "Labels"
+      "labels": "Labels",
+      "video_id": "Video ID",
+      "channel": "Channel",
+      "liked_at": "Liked at",
+      "duration_seconds": "Duration (seconds)",
+      "is_short": "Is a Short",
+      "item_id": "Playlist item ID",
+      "position": "Position in the playlist"
     },
     "valueTypes": {
       "string": "Text",
@@ -288,7 +301,8 @@
     "webOnly": "Connect services from the website.",
     "descriptions": {
       "github": "Issues of public repositories",
-      "ntfy": "Push notifications to phones and computers"
+      "ntfy": "Push notifications to phones and computers",
+      "youtube": "Liked videos and playlists"
     },
     "noAuthHint": "No account required.",
     "disconnect": "Disconnect",

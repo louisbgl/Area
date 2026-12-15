@@ -8,8 +8,8 @@ import base64
 import hashlib
 import os
 import secrets
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import httpx2
@@ -43,6 +43,9 @@ class OAuth2Config:
     revoke: Revoke | None = None
     """`None` if the provider has no way to revoke a token."""
     fetch_account: FetchAccount | None = None
+    authorize_params: Mapping[str, str] = field(default_factory=dict)
+    """Provider-specific additions to the authorize URL. Google only grants a refresh token
+    with `access_type=offline`, and only on the first consent unless `prompt=consent`."""
 
 
 @dataclass(frozen=True)
@@ -87,6 +90,7 @@ def authorize_url(
     code_challenge: str,
 ) -> str:
     params = {
+        **config.authorize_params,
         "response_type": "code",
         "client_id": client.client_id,
         "redirect_uri": callback_url,

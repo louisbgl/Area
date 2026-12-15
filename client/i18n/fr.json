@@ -196,6 +196,10 @@
       },
       "github": {
         "new_issue": "Nouvelle issue"
+      },
+      "youtube": {
+        "new_liked_video": "Nouvelle vidéo aimée",
+        "add_to_playlist": "Ajouter à une playlist"
       }
     },
     "parameters": {
@@ -203,7 +207,9 @@
       "message": "Message",
       "title": "Titre",
       "priority": "Priorité",
-      "repo": "Dépôt"
+      "repo": "Dépôt",
+      "playlist_id": "ID de la playlist",
+      "video_id": "ID de la vidéo"
     },
     "outputs": {
       "message": "Message",
@@ -214,7 +220,14 @@
       "body": "Description",
       "url": "Lien",
       "author": "Auteur",
-      "labels": "Étiquettes"
+      "labels": "Étiquettes",
+      "video_id": "ID de la vidéo",
+      "channel": "Chaîne",
+      "liked_at": "Aimée le",
+      "duration_seconds": "Durée (secondes)",
+      "is_short": "Est un Short",
+      "item_id": "ID de l'élément de playlist",
+      "position": "Position dans la playlist"
     },
     "valueTypes": {
       "string": "Texte",
@@ -288,7 +301,8 @@
     "webOnly": "Connectez vos services depuis le site web.",
     "descriptions": {
       "github": "Issues des dépôts publics",
-      "ntfy": "Notifications push sur téléphone et ordinateur"
+      "ntfy": "Notifications push sur téléphone et ordinateur",
+      "youtube": "Vidéos aimées et playlists"
     },
     "noAuthHint": "Aucun compte requis.",
     "disconnect": "Déconnecter",
