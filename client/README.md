@@ -283,3 +283,16 @@ The server must allow the exact web origin followed by `/services` in `REDIRECT_
 and have the provider credentials configured. **Disconnect** asks for confirmation,
 revokes the connection through the API and refreshes the list. Workflows using that
 service are disabled by the server; reconnecting does not re-enable them automatically.
+
+
+## Web navigation
+
+Signed-in web pages share a sidebar: Home, My workflows, Create a workflow, Services
+and Server. Run history and run details stay within their workflow's navigation.
+The active page is highlighted; on small screens a menu button opens the sidebar.
+Theme and language controls sit in the top bar, with logout at the far right.
+The shell reuses the shared `TextLink`, `IconButton` and `LogoutButton`/`Button`
+components. These are our React Native primitives inspired by shadcn, not an
+installation of the official web-only shadcn/ui components.
+Home remains separate from the workflow list. Authentication screens keep their
+centered layout, and Android keeps its existing navigation.

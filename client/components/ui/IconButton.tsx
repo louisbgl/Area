@@ -12,12 +12,14 @@ type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  expanded?: boolean;
+  controls?: string;
   /** `muted`: inside a field, quieter than the text. */
   tone?: 'default' | 'muted';
 };
 
 /** A square button with one icon: header actions, the password toggle. */
-export default function IconButton({ icon, label, onPress, disabled, tone = 'default' }: Props) {
+export default function IconButton({ icon, label, onPress, disabled, tone = 'default', expanded, controls }: Props) {
   const theme = useTheme();
   const styles = createStyles(theme.colors);
   const [hovered, setHovered] = useState(false);
@@ -27,6 +29,8 @@ export default function IconButton({ icon, label, onPress, disabled, tone = 'def
     <Pressable
       role="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled, expanded }}
+      aria-controls={controls}
       onPress={onPress}
       disabled={disabled}
       onHoverIn={() => setHovered(true)}

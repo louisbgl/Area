@@ -2,7 +2,12 @@
   "home": {
     "description": "Connectez vos services et automatisez vos tâches.",
     "comingSoon": "Les premiers écrans arrivent bientôt.",
-    "downloadApk": "Télécharger l'application Android"
+    "downloadApk": "Télécharger l'application Android",
+    "welcome": "Bienvenue sur AREA",
+    "intro": "Retrouvez vos automatisations, connectez vos services et créez votre prochain workflow.",
+    "workflowsDescription": "Consultez vos workflows, leur état et les résultats de leurs exécutions.",
+    "servicesDescription": "Connectez vos comptes pour les utiliser dans vos automatisations.",
+    "createDescription": "Choisissez un déclencheur et assemblez vos actions et conditions."
   },
   "apiErrors": {
     "title": "Impossible de continuer",
@@ -33,7 +38,15 @@
     "backHome": "Retour à l’accueil"
   },
   "navigation": {
-    "back": "Retour"
+    "back": "Retour",
+    "home": "Accueil",
+    "workspace": "Espace personnel",
+    "main": "Navigation principale",
+    "android": "Application Android",
+    "account": "Compte connecté",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "skip": "Aller au contenu"
   },
   "language": {
     "switch": "Passer en anglais"
