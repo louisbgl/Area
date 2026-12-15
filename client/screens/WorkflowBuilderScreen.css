@@ -100,11 +100,6 @@
 .area-builder .builder-menu-copy small { color: var(--builder-text); opacity: .55; font-size: 11px; }
 .area-builder .builder-menu-group { font-size: 10px; font-family: var(--builder-heading), sans-serif; text-transform: uppercase; letter-spacing: .06em; opacity: .55; padding: 9px 10px 4px; }
 .area-builder .builder-menu-compact .builder-menu-trigger { color: var(--builder-primary); min-height: 25px; padding: 2px 6px; border-color: transparent; background: transparent; font-size: 12px; gap: 5px; }
-.area-builder .builder-service-logo { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--builder-card); }
-.area-builder .builder-service-logo img { width: 17px; height: 17px; }
-.area-builder .builder-service-ntfy { background: #e2f3ed; }
-.area-builder .builder-service-ntfy img { filter: invert(40%) sepia(22%) saturate(1046%) hue-rotate(115deg) brightness(92%); }
-.area-builder .builder-service-github { background: #f1f5f9; }
 .area-builder .builder-operator-symbol { font-family: system-ui, sans-serif; font-size: 18px; font-weight: 600; line-height: 1; width: 20px; text-align: center; }
 @keyframes builder-menu-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 

@@ -2,7 +2,12 @@
   "home": {
     "description": "Connectez vos services et automatisez vos tâches.",
     "comingSoon": "Les premiers écrans arrivent bientôt.",
-    "downloadApk": "Télécharger l'application Android"
+    "downloadApk": "Télécharger l'application Android",
+    "welcome": "Bienvenue sur AREA",
+    "intro": "Retrouvez vos automatisations, connectez vos services et créez votre prochain workflow.",
+    "workflowsDescription": "Consultez vos workflows, leur état et les résultats de leurs exécutions.",
+    "servicesDescription": "Connectez vos comptes pour les utiliser dans vos automatisations.",
+    "createDescription": "Choisissez un déclencheur et assemblez vos actions et conditions."
   },
   "apiErrors": {
     "title": "Impossible de continuer",
@@ -21,7 +26,11 @@
       "not_implemented": "Cette fonctionnalité n’est pas encore disponible.",
       "forbidden": "Vous n’avez pas accès à cette action.",
       "network_error": "Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.",
-      "unknown": "Un problème inattendu est survenu. Réessayez plus tard."
+      "unknown": "Un problème inattendu est survenu. Réessayez plus tard.",
+      "access_denied": "Connexion annulée. Vous pouvez réessayer.",
+      "provider_error": "Le service n’a pas pu terminer la connexion. Réessayez.",
+      "invalid_state": "Cette demande de connexion a expiré ou est invalide. Recommencez.",
+      "service_unavailable": "Ce service n’est pas configuré sur le serveur."
     }
   },
   "notFound": {
@@ -29,7 +38,15 @@
     "backHome": "Retour à l’accueil"
   },
   "navigation": {
-    "back": "Retour"
+    "back": "Retour",
+    "home": "Accueil",
+    "workspace": "Espace personnel",
+    "main": "Navigation principale",
+    "android": "Application Android",
+    "account": "Compte connecté",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "skip": "Aller au contenu"
   },
   "language": {
     "switch": "Passer en anglais"
@@ -250,5 +267,27 @@
       "failed": "Échouée",
       "skipped": "Ignorée"
     }
+  },
+  "services": {
+    "title": "Services",
+    "connected": "Connecté",
+    "disconnected": "Non connecté",
+    "noAuth": "Disponible",
+    "connect": "Connecter",
+    "connecting": "Connexion…",
+    "success": "Service connecté.",
+    "empty": "Aucun service disponible sur ce serveur.",
+    "webOnly": "Connectez vos services depuis le site web.",
+    "descriptions": {
+      "github": "Issues des dépôts publics",
+      "ntfy": "Notifications push sur téléphone et ordinateur"
+    },
+    "noAuthHint": "Aucun compte requis.",
+    "disconnect": "Déconnecter",
+    "disconnecting": "Déconnexion…",
+    "confirmDisconnect": "Confirmer la déconnexion",
+    "cancel": "Annuler",
+    "disconnectWarning": "Déconnecter {{service}} ? Les workflows utilisant ce service seront désactivés.",
+    "disconnectedSuccess": "Service déconnecté. Les workflows utilisant ce service ont été désactivés."
   }
 }

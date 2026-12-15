@@ -2,7 +2,12 @@
   "home": {
     "description": "Connect your services and automate your tasks.",
     "comingSoon": "The first screens are coming soon.",
-    "downloadApk": "Download the Android app"
+    "downloadApk": "Download the Android app",
+    "welcome": "Welcome to AREA",
+    "intro": "Manage your automations, connect your services and build your next workflow.",
+    "workflowsDescription": "View your workflows, their status and the results of their runs.",
+    "servicesDescription": "Connect your accounts to use them in your automations.",
+    "createDescription": "Choose a trigger and assemble your actions and conditions."
   },
   "apiErrors": {
     "title": "Unable to continue",
@@ -21,7 +26,11 @@
       "not_implemented": "This feature is not available yet.",
       "forbidden": "You do not have permission to perform this action.",
       "network_error": "Unable to reach the server. Check your connection, then try again.",
-      "unknown": "An unexpected problem occurred. Please try again later."
+      "unknown": "An unexpected problem occurred. Please try again later.",
+      "access_denied": "Connection cancelled. You can try again.",
+      "provider_error": "The service could not complete the connection. Please try again.",
+      "invalid_state": "This connection request has expired or is invalid. Start again.",
+      "service_unavailable": "This service is not configured on the server."
     }
   },
   "notFound": {
@@ -29,7 +38,15 @@
     "backHome": "Back to home"
   },
   "navigation": {
-    "back": "Back"
+    "back": "Back",
+    "home": "Home",
+    "workspace": "Your workspace",
+    "main": "Main navigation",
+    "android": "Android application",
+    "account": "Signed-in account",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "skip": "Skip to content"
   },
   "language": {
     "switch": "Switch to French"
@@ -250,5 +267,27 @@
       "failed": "Failed",
       "skipped": "Skipped"
     }
+  },
+  "services": {
+    "title": "Services",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "noAuth": "Ready to use",
+    "connect": "Connect",
+    "connecting": "Connecting…",
+    "success": "Service connected.",
+    "empty": "No services available on this server.",
+    "webOnly": "Connect services from the website.",
+    "descriptions": {
+      "github": "Issues of public repositories",
+      "ntfy": "Push notifications to phones and computers"
+    },
+    "noAuthHint": "No account required.",
+    "disconnect": "Disconnect",
+    "disconnecting": "Disconnecting…",
+    "confirmDisconnect": "Confirm disconnect",
+    "cancel": "Cancel",
+    "disconnectWarning": "Disconnect {{service}}? Workflows using this service will be disabled.",
+    "disconnectedSuccess": "Service disconnected. Workflows using this service have been disabled."
   }
 }

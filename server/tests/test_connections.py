@@ -17,7 +17,7 @@ from area_server.catalogue.registry import get_registry
 from area_server.http import get_http
 from area_server.main import app
 
-WEB = "http://localhost:8081/connections"
+WEB = "http://localhost:8081/services"
 MOBILE = "area://connections"
 CALLBACK = "https://area.example/connections/hub/callback"
 
