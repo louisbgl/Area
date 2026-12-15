@@ -61,3 +61,34 @@ Polls `GET /repos/{owner}/{repo}/issues`, newest first.
 | The ETag of the first page is sent back (`If-None-Match`). | A `304 Not Modified` doesn't count in the rate limit (5000 calls per hour per user). | Every poll of every workflow uses the user's quota. |
 | The event id is the issue's global `id`. | It never changes, even if the issue moves. | |
 | `body` is an empty string when the issue has none. `labels` are the names, comma-separated. | Key paths only take scalars, and refuse null. | A workflow using `{{ trigger.body }}` fails on every issue without a description. |
+
+## Delegated credential lifecycle
+
+The server obtains tokens through the generic OAuth2 code flow with PKCE and stores
+provider expiry, granted scopes and the optional refresh token. Tokens and secrets
+are never returned to the client or written to logs. Encryption is a separate concern.
+
+Before each hook-runner cycle, tokens expiring within 60 seconds are refreshed at the
+provider token endpoint. A database row lock serializes refresh-token rotation. A
+replacement refresh token is saved atomically with the access token; omitted refresh
+tokens and scopes retain their previous values. Tokens without an expiry (including
+GitHub OAuth App tokens) are used without scheduled refresh.
+
+A refused, unreachable or malformed refresh, or an expired grant without a refresh
+token, marks the connection `broken`. `GET /connections` exposes `status` as
+`connected` or `broken`, without exposing credentials. Broken connections are not
+accepted when enabling a workflow. Hooks and pending runs needing an unavailable
+OAuth connection are suspended, including when that connection belongs to a reaction
+rather than the trigger. Their cursor is retained and pending runs wait for recovery.
+The workflow's `enabled` preference is preserved: reconnecting replaces the credentials,
+clears `broken`, and resumes enabled workflows on the next cycle. Workflows explicitly
+disabled by the user stay disabled. Already running calls are not cancelled.
+
+Missing server-side provider configuration prevents refresh without invalidating the
+grant; expired credentials still cannot be used. Restoring configuration allows retry.
+A broken connection requires user reconnection rather than repeated refresh attempts.
+
+Disconnecting asks the provider to revoke the grant when supported, then deletes the
+stored credentials and disables dependent workflows even if revocation fails. These
+workflows require explicit reactivation after a new connection. GitHub revokes the
+whole app grant; providers using RFC 7009 may revoke only the submitted access token.

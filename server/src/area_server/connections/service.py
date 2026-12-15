@@ -73,13 +73,20 @@ def _live_state(state: str, service_id: str) -> tuple[ColumnElement[bool], ...]:
 
 def _to_schema(row: Connection) -> schemas.Connection:
     return schemas.Connection(
-        service=row.service, account=row.account_label, connected_at=row.created_at
+        service=row.service,
+        account=row.account_label,
+        connected_at=row.created_at,
+        status="broken" if row.broken else "connected",
     )
 
 
 async def connected_services(db: AsyncSession, user_id: UUID) -> set[str]:
     """Ids of the services the user connected, e.g. `{"github"}`."""
-    return set(await db.scalars(select(Connection.service).where(Connection.user_id == user_id)))
+    return set(
+        await db.scalars(
+            select(Connection.service).where(Connection.user_id == user_id, ~Connection.broken)
+        )
+    )
 
 
 async def list_connections(db: AsyncSession, user_id: UUID) -> list[schemas.Connection]:
@@ -171,6 +178,7 @@ async def complete(
         raise ApiError(502, "provider_error", "The service refused the connection") from None
 
     columns: dict[str, Any] = {
+        "broken": False,
         "access_token": tokens.access_token,
         "refresh_token": tokens.refresh_token,
         "expires_at": tokens.expires_at,
@@ -248,3 +256,53 @@ async def _disable_workflows_using(db: AsyncSession, user_id: UUID, service_id: 
         graph = compile_workflow(WorkflowInput.model_validate(row.definition))
         if service_id in services_used(graph):
             row.enabled = False
+
+
+async def refresh_expired(
+    db: AsyncSession, http: httpx2.AsyncClient, registry: NodeRegistry
+) -> None:
+    """Refresh before a runner cycle. Row locks serialize rotating refresh tokens."""
+    ids = list(
+        await db.scalars(
+            select(Connection.id)
+            .where(
+                ~Connection.broken,
+                Connection.expires_at <= datetime.now(UTC) + timedelta(seconds=60),
+            )
+            .order_by(Connection.id)
+        )
+    )
+    for connection_id in ids:
+        row = await db.scalar(
+            select(Connection)
+            .where(Connection.id == connection_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if row is None or row.broken or row.expires_at is None:
+            await db.commit()
+            continue
+        if row.expires_at > datetime.now(UTC) + timedelta(seconds=60):
+            await db.commit()
+            continue
+        service = registry.services.get(row.service)
+        client = oauth2.credentials(row.service)
+        if service is None or service.oauth is None or client is None:
+            # Server configuration may be repaired without user intervention.
+            await db.commit()
+            continue
+        try:
+            if not row.refresh_token:
+                raise ProviderError("Expired token has no refresh token")
+            tokens = await oauth2.refresh(
+                http, service.oauth, client, row.refresh_token, row.scopes
+            )
+        except ProviderError as exc:
+            _log.warning("%s: %s", row.service, exc)
+            row.broken = True
+        else:
+            row.access_token = tokens.access_token
+            row.refresh_token = tokens.refresh_token or row.refresh_token
+            row.expires_at = tokens.expires_at
+            row.scopes = tokens.scopes
+        await db.commit()

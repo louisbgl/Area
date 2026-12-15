@@ -126,6 +126,10 @@ async def exchange_code(
         raise ProviderError(f"Token endpoint unreachable: {type(exc).__name__}") from None
     if response.is_error:
         raise ProviderError(f"Token endpoint refused the code: {response.status_code}")
+    return _tokens(response, " ".join(config.scopes))
+
+
+def _tokens(response: httpx2.Response, scopes: str) -> TokenSet:
     try:
         # Some providers (GitHub) answer 200 with an `error` field: no access_token then
         tokens = _TokenResponse.model_validate_json(response.content)
@@ -133,7 +137,7 @@ async def exchange_code(
         raise ProviderError("Token endpoint sent an unexpected response") from None
     # RFC 6749 lets the provider leave it out when it granted what was asked.
     # GitHub separates scopes with commas, not spaces.
-    granted = tokens.scope if tokens.scope is not None else " ".join(config.scopes)
+    granted = tokens.scope if tokens.scope is not None else scopes
     return TokenSet(
         access_token=tokens.access_token,
         refresh_token=tokens.refresh_token,
@@ -162,3 +166,29 @@ def rfc7009(revoke_url: str) -> Revoke:
             raise ProviderError(f"Revocation refused: {response.status_code}")
 
     return revoke
+
+
+async def refresh(
+    http: httpx2.AsyncClient,
+    config: OAuth2Config,
+    client: ClientCredentials,
+    refresh_token: str,
+    scopes: str,
+) -> TokenSet:
+    """Refresh a grant; omitted scopes and refresh token retain their previous values."""
+    try:
+        response = await http.post(
+            config.token_url,
+            data={
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+                "client_id": client.client_id,
+                "client_secret": client.client_secret,
+            },
+            headers={"Accept": "application/json"},
+        )
+    except httpx2.HTTPError as exc:
+        raise ProviderError(f"Token endpoint unreachable: {type(exc).__name__}") from None
+    if response.is_error:
+        raise ProviderError(f"Token refresh refused: {response.status_code}")
+    return _tokens(response, scopes)

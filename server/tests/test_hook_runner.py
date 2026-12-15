@@ -500,3 +500,78 @@ def test_background_loop_runs_without_a_client(
                 await task
 
     asyncio.run(scenario())
+
+
+def test_broken_connection_suspends_polling_until_reconnected(
+    sessions: async_sessionmaker[AsyncSession],
+    nodes: tuple[NodeRegistry, PagedAction, RecordingSend],
+) -> None:
+    registry, action, send = nodes
+
+    async def scenario() -> None:
+        workflow = await add_workflow(sessions)
+        action.pages = [events(1)]
+        await runner.poll_once(sessions, registry)
+        calls = len(action.calls)
+        async with sessions() as db:
+            connection = await db.scalar(select(Connection))
+            assert connection is not None
+            connection.broken = True
+            await db.commit()
+        action.pages = [events(1, 2)]
+        await runner.poll_once(sessions, registry)
+        assert len(action.calls) == calls
+        assert send.messages == []
+        async with sessions() as db:
+            saved = await db.get(Workflow, workflow.id)
+            assert saved is not None and saved.enabled
+            connection = await db.scalar(select(Connection))
+            assert connection is not None
+            connection.broken = False
+            await db.commit()
+        await runner.poll_once(sessions, registry)
+        assert send.messages == ["Issue 2"]
+
+    asyncio.run(scenario())
+
+
+def test_broken_reaction_connection_also_suspends_a_public_trigger(
+    sessions: async_sessionmaker[AsyncSession],
+    nodes: tuple[NodeRegistry, PagedAction, RecordingSend],
+) -> None:
+    from area_server.catalogue.registry import ServiceDefinition
+
+    registry, action, send = nodes
+    registry.register_service(ServiceDefinition("public", "Public", "No credentials"))
+    registry.actions["public.new_issue"] = action
+    send.id = "hub.comment"
+    registry.reactions[send.id] = send
+
+    async def scenario() -> None:
+        workflow = await add_workflow(sessions)
+        async with sessions() as db:
+            saved = await db.get(Workflow, workflow.id)
+            assert saved is not None
+            definition = deepcopy(saved.definition)
+            definition["trigger"]["type"] = "public.new_issue"
+            definition["steps"][0]["type"] = "hub.comment"
+            saved.definition = definition
+            saved.trigger_type = "public.new_issue"
+            connection = await db.scalar(select(Connection))
+            assert connection is not None
+            connection.broken = True
+            db.add(
+                Run(
+                    workflow_id=workflow.id,
+                    status="pending",
+                    definition=definition,
+                    trigger_output={"title": "Waiting"},
+                )
+            )
+            await db.commit()
+        await runner.poll_once(sessions, registry)
+        assert action.calls == []
+        assert send.messages == []
+        assert [run.status for run in await history(sessions)] == ["pending"]
+
+    asyncio.run(scenario())
