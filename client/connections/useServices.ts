@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getApi } from '../api/client';
 import { getErrorCode } from '../api/errors';
 import { useLoad } from '../api/useLoad';
@@ -8,6 +8,10 @@ import { completeConnection, disconnectService, loadServices, startConnection } 
 
 const PENDING = 'area-service-connection';
 const RESULT = 'area-service-connection-result';
+// Outside the component so it survives remounts: the screen can mount again while the URL
+// still holds the provider's code, and that second run would find PENDING already consumed
+// and report a connection that just succeeded as `invalid_state`.
+let handledUrl: string | null = null;
 
 export function useServices() {
   const list = useLoad(loadServices);
@@ -20,11 +24,10 @@ export function useServices() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(returned?.error ?? null);
   const [notice, setNotice] = useState<'success' | 'disconnectedSuccess' | null>(returned?.success ? 'success' : null);
-  const handled = useRef(false);
 
   useEffect(() => {
-    if (handled.current) return;
-    handled.current = true;
+    if (handledUrl === window.location.href) return;
+    handledUrl = window.location.href;
     const url = new URL(window.location.href);
     sessionStorage.removeItem(RESULT);
     if (!['code', 'state', 'error'].some((key) => url.searchParams.has(key))) return;
