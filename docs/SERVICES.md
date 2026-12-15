@@ -115,7 +115,8 @@ square one.
 
 ### Add to playlist (`youtube.add_to_playlist`)
 
-`POST /playlistItems` adds the video at the end of a playlist the user owns.
+`POST /playlistItems` adds the video at the end of a playlist the user owns or collaborates on.
+Collaborating works: two users' workflows can fill one shared playlist.
 It costs 50 units, so the quota allows about 200 a day.
 
 It doesn't check whether the video is already in the playlist: that would cost a call

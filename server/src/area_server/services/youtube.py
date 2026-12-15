@@ -262,7 +262,9 @@ class AddToPlaylistParams(BaseModel):
 
     playlist_id: str = Field(
         pattern=ID_PATTERN,
-        description="Playlist to add to, one you own: the part after `list=` in its link.",
+        description=(
+            "Playlist to add to, one you own or collaborate on: the part after `list=` in its link."
+        ),
     )
     video_id: str = Field(
         pattern=ID_PATTERN,
