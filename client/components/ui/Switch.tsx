@@ -1,6 +1,6 @@
 import { useTheme } from 'expo-router';
 import { Switch as NativeSwitch } from 'react-native';
-import { uiColors } from '../../theme';
+import { switchColors } from '../../theme';
 
 type Props = {
   value: boolean;
@@ -12,18 +12,18 @@ type Props = {
 
 /** shadcn's Switch: on or off, in the theme's colors. */
 export default function Switch({ value, onValueChange, label, disabled }: Props) {
-  const { dark, colors } = useTheme();
-  const thumb = uiColors[dark ? 'dark' : 'light'].onPrimary;
+  const { dark } = useTheme();
+  const palette = switchColors[dark ? 'dark' : 'light'];
   return (
     <NativeSwitch
       value={value}
       onValueChange={onValueChange}
       disabled={disabled}
       accessibilityLabel={label}
-      trackColor={{ true: colors.primary, false: colors.border }}
-      thumbColor={thumb}
+      trackColor={{ true: palette.on, false: palette.off }}
+      thumbColor={value ? palette.thumbOn : palette.thumbOff}
       // The web's "on" thumb color: react-native-web reads it, React Native's types don't have it
-      {...{ activeThumbColor: thumb }}
+      {...{ activeThumbColor: palette.thumbOn }}
     />
   );
 }

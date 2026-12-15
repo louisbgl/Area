@@ -23,6 +23,15 @@ export const uiColors = {
 };
 
 /** Badge colors, by meaning. `neutral`: waiting or off. */
+/**
+ * The switch's own colors. Dark: a light thumb in both states, so it never melts into the page,
+ * and a stronger blue track so the white thumb stands out (3:1 against the card and the track).
+ */
+export const switchColors = {
+  light: { on: '#1d4ed8', off: '#e2e8f0', thumbOn: '#ffffff', thumbOff: '#ffffff' },
+  dark: { on: '#3b82f6', off: '#475569', thumbOn: '#ffffff', thumbOff: '#cbd5e1' },
+};
+
 export const toneColors = {
   light: {
     success: { background: '#dcfce7', text: '#166534' },
