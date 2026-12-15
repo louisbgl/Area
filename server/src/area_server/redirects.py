@@ -6,7 +6,7 @@ import httpx2
 
 from area_server.errors import ApiError
 
-DEFAULT_REDIRECT_URIS = "http://localhost:8081/connections"
+DEFAULT_REDIRECT_URIS = "http://localhost:8081/services"
 
 
 def allowed_redirect_uris() -> set[str]:

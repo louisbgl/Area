@@ -28,7 +28,7 @@ export default function AppStack({ onToggleTheme, themeReady }: Props) {
       headerBackTitle: t('navigation.back'),
     }}>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="connections" options={{ title: t('services.title') }} />
+        <Stack.Screen name="services" options={{ title: t('services.title') }} />
         <Stack.Screen name="index" options={{ title: 'AREA' }} />
         <Stack.Screen name="workflows/builder" options={{ title: t('builder.title') }} />
         <Stack.Screen name="workflows/index" options={{ title: t('workflows.title') }} />

@@ -50,7 +50,7 @@ export function useServices() {
       })
       // Replace the route, not just browser history: Expo would restore its old query.
       // The result survives the remount, and codes cannot be replayed on reload.
-      .finally(() => router.replace('/connections'));
+      .finally(() => router.replace('/services'));
   }, []);
 
   async function connect(service: string) {
@@ -59,7 +59,7 @@ export function useServices() {
     setNotice(null);
     try {
       const server = await getServerAddress();
-      const authorizeUrl = await startConnection(await getApi(), service, `${window.location.origin}/connections`);
+      const authorizeUrl = await startConnection(await getApi(), service, `${window.location.origin}/services`);
       const url = new URL(authorizeUrl);
       const state = url.searchParams.get('state');
       if (!state || !['https:', 'http:'].includes(url.protocol)) throw { code: 'provider_error' };

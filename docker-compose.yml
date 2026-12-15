@@ -50,7 +50,7 @@ services:
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
-      REDIRECT_URIS: ${REDIRECT_URIS:-http://localhost:8081/connections}
+      REDIRECT_URIS: ${REDIRECT_URIS:-http://localhost:8081/services}
       HOOK_RUNNER_ENABLED: ${HOOK_RUNNER_ENABLED:-true}
       HOOK_POLL_INTERVAL: ${HOOK_POLL_INTERVAL:-30}
     depends_on:
