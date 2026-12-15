@@ -8,6 +8,7 @@
     "web": "expo start --web",
     "build": "expo export --platform web",
     "api:generate": "node --env-file-if-exists=.env.local scripts/generate-api.mjs",
+    "lighthouse": "sh scripts/lighthouse.sh",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "android": "expo start --android",

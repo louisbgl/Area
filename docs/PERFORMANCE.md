@@ -2,15 +2,38 @@
 
 We check the web client with Google Lighthouse. We don't aim for perfect scores, but we measure, fix the biggest causes, and keep an eye on it.
 
-## How we measure
+## How the results below were measured
 
 - Lighthouse 13, from the command line, in headless Chrome
 - The page `/` (signed out, so it shows the login page)
 - 3 runs each for mobile and desktop, we keep the median
 - Mobile is the hard one: Lighthouse simulates a slow 4G phone
 
+## Run it
+
 ```sh
-npx lighthouse http://localhost:8081/ --chrome-flags="--headless=new" --view                 # mobile
+cd client
+npm run lighthouse
+```
+
+It builds the client, serves it with our `nginx.conf` on port 8090 (Docker), and runs Lighthouse on `/` and `/signup`, 3 times each, on mobile. It takes about a minute. The HTML reports end up in `client/.lighthouseci/reports/`.
+
+The thresholds are in `client/lighthouserc.json`:
+
+| Category | Minimum | If below |
+| --- | --- | --- |
+| Accessibility | 95 | Fails |
+| Performance | 75 | Warning |
+| Best practices | 90 | Warning |
+| SEO | 90 | Warning |
+
+Only accessibility fails, because the subject asks for WCAG AA and the score is stable. Simulated mobile performance moves a few points between runs, so it only warns.
+
+CI runs the same command on every pull request (the `lighthouse` job of the client workflow). The reports are attached to the run as the `lighthouse` artifact.
+
+For a quick check of the running stack, or for desktop:
+
+```sh
 npx lighthouse http://localhost:8081/ --chrome-flags="--headless=new" --view --preset=desktop
 ```
 
