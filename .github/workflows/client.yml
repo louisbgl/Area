@@ -46,3 +46,30 @@ jobs:
       - run: npm ci
       - name: ${{ matrix.name }}
         run: ${{ matrix.command }}
+
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: '1'
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      # Accessibility below 0.95 fails the job. Performance, best practices and SEO only warn:
+      # simulated mobile scores move between runs, and a check that fails at random gets ignored.
+      - run: npm run lighthouse
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: client/.lighthouseci/reports
+          if-no-files-found: ignore
