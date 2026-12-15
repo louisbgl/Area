@@ -14,17 +14,17 @@ export default function HomeScreen() {
       <Card>
         <CardTitle>{t('workflows.title')}</CardTitle>
         <CardDescription>{t('home.workflowsDescription')}</CardDescription>
-        <TextLink href="/workflows">{t('workflows.title')}</TextLink>
+        <TextLink href="/workflows">{t('home.openWorkflows')}</TextLink>
       </Card>
       <Card>
         <CardTitle>{t('services.title')}</CardTitle>
         <CardDescription>{t('home.servicesDescription')}</CardDescription>
-        <TextLink href="/services">{t('services.title')}</TextLink>
+        <TextLink href="/services">{t('home.openServices')}</TextLink>
       </Card>
       <Card>
         <CardTitle>{t('builder.title')}</CardTitle>
         <CardDescription>{t('home.createDescription')}</CardDescription>
-        <TextLink href="/workflows/builder">{t('builder.title')}</TextLink>
+        <TextLink href="/workflows/builder">{t('home.startBuilding')}</TextLink>
       </Card>
     </Page>
   );

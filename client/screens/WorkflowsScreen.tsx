@@ -4,22 +4,23 @@ import LoadState from '../components/layout/LoadState';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import RefreshButton from '../components/layout/RefreshButton';
-import TextLink from '../components/ui/TextLink';
+import Plus from 'lucide-react-native/icons/plus';
+import ButtonLink from '../components/ui/ButtonLink';
 import WorkflowList from '../components/workflows/WorkflowList';
 import { useWorkflowList } from '../workflows/useWorkflowList';
 
 export default function WorkflowsScreen() {
   const { t } = useTranslation();
-  const { workflows, error, loading, reload, toggle, busy, failures } = useWorkflowList();
+  const { workflows, error, loading, reload, toggle, remove, busy, failures } = useWorkflowList();
   return (
     <Page>
       <PageHeader title={t('workflows.title')}>
-        {Platform.OS === 'web' && <TextLink href="/workflows/builder">{t('workflows.new')}</TextLink>}
+        {Platform.OS === 'web' && <ButtonLink href="/workflows/builder" icon={Plus}>{t('builder.title')}</ButtonLink>}
         <RefreshButton onPress={reload} />
       </PageHeader>
       <LoadState loading={loading} error={error} onRetry={reload} />
       {workflows && !error && (
-        <WorkflowList workflows={workflows} busy={busy} failures={failures} onToggle={toggle} />
+        <WorkflowList workflows={workflows} busy={busy} failures={failures} onToggle={toggle} onDelete={(id) => void remove(id)} />
       )}
     </Page>
   );

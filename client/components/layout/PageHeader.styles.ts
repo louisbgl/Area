@@ -12,7 +12,14 @@ export function createStyles({ colors }: Theme) {
       alignItems: 'center',
       gap: space.md,
     },
+    heading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexShrink: 1,
+      gap: space.sm,
+    },
     title: {
+      flexShrink: 1,
       color: colors.text,
       fontFamily: fonts.bold,
       fontSize: fontSize.title,

@@ -1,4 +1,4 @@
-import { Link, usePathname, useTheme } from 'expo-router';
+import { Link, useGlobalSearchParams, usePathname, useTheme } from 'expo-router';
 import Home from 'lucide-react-native/icons/house';
 import Workflow from 'lucide-react-native/icons/workflow';
 import Plus from 'lucide-react-native/icons/plus';
@@ -35,6 +35,9 @@ export default function AppShell({ children, enabled, onToggleTheme, themeReady 
   const { t } = useTranslation();
   const theme = useTheme();
   const pathname = usePathname();
+  // Editing a workflow (`/workflows/builder?id=`) belongs to My workflows, not to Create
+  const { id } = useGlobalSearchParams();
+  const editing = pathname === '/workflows/builder' && Boolean(id);
   const { state } = useSession();
   const [open, setOpen] = useState(false);
   if (!enabled) return children;
@@ -62,7 +65,9 @@ export default function AppShell({ children, enabled, onToggleTheme, themeReady 
         <p className="shell-nav-label">{t('navigation.workspace')}</p>
         <nav className="shell-nav" aria-label={t('navigation.main')}>
           {pages.map((page) => {
-            const active = pathname === page.href || (page.href === '/workflows' && ['/workflows/runs', '/run'].includes(pathname));
+            const active = page.href === '/workflows'
+              ? pathname === page.href || editing || ['/workflows/runs', '/run'].includes(pathname)
+              : pathname === page.href && !editing;
             return (
               <TextLink key={page.href} href={page.href} variant="navigation" icon={page.icon} active={active} onPress={() => setOpen(false)}>
                 {t(page.label)}
