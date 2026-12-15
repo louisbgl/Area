@@ -282,18 +282,22 @@ def test_archive_disables_and_preserves_history(
         f"VALUES (gen_random_uuid(), '{created['id']}', 'succeeded', '{{}}', '{{}}')",
     )
     for _ in range(2):
-        assert client.post(f"{url}/archive", headers=alice).status_code == 204
+        archived = client.post(f"{url}/archive", headers=alice)
+        assert archived.status_code == 204
     assert client.get("/workflows", headers=alice).json() == []
     saved = client.get(url, headers=alice).json()
     assert saved["name"] == created["name"]
     assert saved["enabled"] is False
     assert sql(db_url, "SELECT count(*) FROM runs") == [(1,)]
-    assert client.patch(url, json={"enabled": True}, headers=alice).status_code == 409
-    assert client.put(url, json=document(), headers=alice).status_code == 409
+    enabled = client.patch(url, json={"enabled": True}, headers=alice)
+    assert enabled.status_code == 409
+    replaced = client.put(url, json=document(), headers=alice)
+    assert replaced.status_code == 409
 
 
 def test_archive_checks_ownership(
     client: TestClient, bob: dict[str, str], created: dict[str, Any]
 ) -> None:
     for workflow in (created["id"], MISSING):
-        assert client.post(f"/workflows/{workflow}/archive", headers=bob).status_code == 404
+        response = client.post(f"/workflows/{workflow}/archive", headers=bob)
+        assert response.status_code == 404

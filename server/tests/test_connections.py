@@ -637,11 +637,14 @@ def test_full_token_lifecycle_does_not_log_secrets(
     import logging
 
     caplog.set_level(logging.DEBUG)
-    assert connect(client, alice).status_code == 200
+    connected = connect(client, alice)
+    assert connected.status_code == 200
     sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
     hub.token = (200, {"access_token": "renewed-secret", "refresh_token": "rotated-secret"})
     refresh_connections(db_url, hub)
-    assert client.get("/connections", headers=alice).status_code == 200
-    assert client.delete("/connections/hub", headers=alice).status_code == 204
+    listed = client.get("/connections", headers=alice)
+    assert listed.status_code == 200
+    disconnected = client.delete("/connections/hub", headers=alice)
+    assert disconnected.status_code == 204
     for secret in ("hub-access", "hub-refresh", "renewed-secret", "rotated-secret", "hub-secret"):
         assert secret not in caplog.text
