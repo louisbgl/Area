@@ -16,7 +16,10 @@ export default function RunScreen() {
   const kinds = nodeKinds(data?.workflow ?? null);
   return (
     <Page>
-      <PageHeader title={t('runs.detailsTitle')}>
+      <PageHeader
+        title={t('runs.detailsTitle')}
+        back={data ? `/workflows/runs?id=${data.run.workflow_id}` : '/workflows'}
+      >
         <RefreshButton onPress={reload} />
       </PageHeader>
       <LoadState loading={loading} error={error} onRetry={reload} />

@@ -8,6 +8,9 @@ export default function Html({ children }: { children: ReactNode }) {
     <html lang="fr" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
+        <title>AREA</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <meta name="description" content="AREA : connectez vos services et automatisez vos tâches." />
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: `
           try {

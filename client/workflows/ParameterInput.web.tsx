@@ -81,7 +81,7 @@ export default function ParameterInput({ field, loc, value, variables, errors, o
             { value: 'true', label: t('builder.yes') }, { value: 'false', label: t('builder.no') },
           ]} onChange={selected => onChange(selected === '' ? undefined : selected === 'true')} />
           : field.type === 'string' || hasReference ? (multiline
-            ? <textarea {...attributes} rows={1}
+            ? <textarea {...attributes} rows={4}
               ref={element => { input.current = element; }} value={String(value ?? '')}
               onChange={event => onChange(event.target.value === '' && !field.required ? undefined : event.target.value)} />
             : <input {...attributes} type="text"

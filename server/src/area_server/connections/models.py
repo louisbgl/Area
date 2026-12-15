@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from area_server.db import Base, CreatedAt, UpdatedAt, UserFk, UuidPk
@@ -27,6 +27,7 @@ class Connection(Base):
     access_token: Mapped[str]
     refresh_token: Mapped[str | None]
     expires_at: Mapped[datetime | None]
+    broken: Mapped[bool] = mapped_column(server_default=false())
     scopes: Mapped[str]
     account_label: Mapped[str | None]
     created_at: Mapped[CreatedAt]

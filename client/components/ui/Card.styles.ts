@@ -21,7 +21,7 @@ export function createStyles({ dark, colors }: Theme) {
     title: {
       color: colors.text,
       fontFamily: fonts.bold,
-      fontSize: fontSize.title,
+      fontSize: fontSize.heading,
     },
     description: {
       color: uiColors[dark ? 'dark' : 'light'].muted,
@@ -35,9 +35,8 @@ export function createStyles({ dark, colors }: Theme) {
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'center',
       alignItems: 'center',
-      gap: space.xs,
+      gap: space.sm,
     },
   });
 }

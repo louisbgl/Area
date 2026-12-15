@@ -2,12 +2,16 @@ import { Stack, useLocalSearchParams, usePreventRemove, useRouter, useTheme } fr
 import Check from 'lucide-react-native/icons/check';
 import GitBranch from 'lucide-react-native/icons/git-branch';
 import Plus from 'lucide-react-native/icons/plus';
+import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import ApiErrorNotice from '../components/ApiErrorNotice';
-import { errorColors } from '../theme';
+import PageHeader from '../components/layout/PageHeader';
+import IconButton from '../components/ui/IconButton';
+import Switch from '../components/ui/Switch';
+import { errorColors, uiColors } from '../theme';
 import { fonts } from '../typography';
 import { availableVariables, moveStep, nextNodeId, removeCondition } from '../workflows/model';
 import type { Placement, WorkflowDocument } from '../workflows/model';
@@ -69,14 +73,17 @@ export default function WorkflowBuilderScreen() {
     '--builder-text': theme.colors.text,
     '--builder-border': theme.colors.border,
     '--builder-primary': theme.colors.primary,
+    '--builder-muted': uiColors[theme.dark ? 'dark' : 'light'].muted,
     '--builder-error': errorColors[theme.dark ? 'dark' : 'light'].accent,
     '--builder-font': fonts.regular,
     '--builder-heading': fonts.bold,
+    '--builder-semibold': fonts.semibold,
   } as CSSProperties;
   const title = t(workflowId ? 'builder.editTitle' : 'builder.title');
 
-  const heading = <header className="builder-heading"><span className="builder-eyebrow">AREA / WORKFLOWS</span>
-    <h1>{title}</h1></header>;
+  const heading = <header className="builder-heading"><PageHeader title={title} back="/workflows">
+    <IconButton icon={RotateCw} label={t('builder.refreshServices')} onPress={builder.reload} disabled={builder.loading} />
+  </PageHeader></header>;
 
   if (!data) return <main className="area-builder" style={style}><div className="builder-page">{heading}
     {builder.loading ? <p role="status">{t('builder.loading')}</p>
@@ -100,14 +107,14 @@ export default function WorkflowBuilderScreen() {
     <div className="builder-page">{heading}
       <form ref={form} onSubmit={save} noValidate aria-busy={builder.saving}>
         <fieldset disabled={builder.saving || builder.loading}>
-          <div className="builder-name-row"><div className="builder-field">
+          <div className="builder-field builder-name">
             <label htmlFor="workflow-name">{t('builder.name')}</label>
             <input id="workflow-name" data-field-loc="name" maxLength={100} value={workflow.name}
               placeholder={t('builder.namePlaceholder')} aria-invalid={builder.fields.some(error => error.loc === 'name')}
               aria-describedby={builder.fields.some(error => error.loc === 'name') ? 'error-name' : undefined}
               onChange={event => builder.change({ ...workflow, name: event.target.value })} />
             <FieldError loc="name" errors={builder.fields} />
-          </div><button type="button" className="builder-text-button" onClick={builder.reload}>{t('builder.refreshServices')}</button></div>
+          </div>
 
           <section className="builder-section" aria-labelledby="builder-trigger-title">
             <h2 id="builder-trigger-title"><span className="builder-section-number">1</span>{t('builder.when')}</h2>
@@ -118,7 +125,7 @@ export default function WorkflowBuilderScreen() {
 
           <section className="builder-section" aria-labelledby="builder-reactions-title">
             <h2 id="builder-reactions-title"><span className="builder-section-number">2</span>{t(condition ? 'builder.thenAlways' : 'builder.then')}</h2>
-            <p className="builder-muted builder-section-hint">{t(condition ? 'builder.thenAlwaysHint' : 'builder.thenHint')}</p>
+            <p className="builder-muted">{t(condition ? 'builder.thenAlwaysHint' : 'builder.thenHint')}</p>
             <div tabIndex={-1} data-field-loc="steps"><FieldError loc="steps" errors={builder.fields} /></div>
             <ReactionList steps={workflow.steps} loc="steps" workflow={workflow} catalogue={data.catalogue}
               connected={connected} errors={builder.fields} onChange={steps => builder.change({ ...workflow, steps })}
@@ -127,7 +134,7 @@ export default function WorkflowBuilderScreen() {
 
           <section className="builder-section" aria-labelledby="builder-condition-title">
             <h2 id="builder-condition-title"><span className="builder-section-number">3</span>{t('builder.condition')}<span className="builder-optional">{t('builder.optional')}</span></h2>
-            <p className="builder-muted builder-section-hint">{t('builder.conditionHint')}</p>
+            <p className="builder-muted">{t('builder.conditionHint')}</p>
             {condition ? <>
               <div className="builder-panel">
                 <div className="builder-condition-heading"><GitBranch size={19} aria-hidden />
@@ -169,8 +176,8 @@ export default function WorkflowBuilderScreen() {
           {builder.fields.length > 0 && <p className="builder-field-error" role="alert">{t('builder.checkFields')}</p>}
           {builder.error && <ApiErrorNotice code={builder.error} />}
           <footer className="builder-save-bar">
-            <label className="builder-enable"><input type="checkbox" checked={workflow.enabled}
-              onChange={event => builder.change({ ...workflow, enabled: event.target.checked })} />{t('builder.enable')}</label>
+            <div className="builder-enable"><Switch value={workflow.enabled} label={t('builder.enable')} disabled={builder.saving}
+              onValueChange={enabled => builder.change({ ...workflow, enabled })} /><span aria-hidden>{t('builder.enable')}</span></div>
             <span className="builder-save-state" role="status" aria-live="polite">{builder.saved
               ? <><Check size={16} aria-hidden />{t('builder.saved')}</>
               : builder.dirty ? t('builder.unsaved') : ''}</span>

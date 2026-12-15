@@ -1,6 +1,6 @@
 """Execute one path through a compiled workflow and commit its history as it progresses."""
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -49,6 +49,7 @@ async def execute_run(
     graph: Graph,
     registry: NodeRegistry,
     contexts: Mapping[str, NodeContext] | None = None,
+    resolve_context: Callable[[str], Awaitable[NodeContext]] | None = None,
 ) -> Run:
     """Execute a pending run, already saved atomically with its seen event by the runner.
 
@@ -88,7 +89,11 @@ async def execute_run(
                 else:
                     reaction = registry.reactions[cast(str, node.type)]
                     service = reaction.id.split(".", 1)[0]
-                    context = (contexts or {}).get(service, NodeContext())
+                    context = (
+                        await resolve_context(service)
+                        if resolve_context is not None
+                        else (contexts or {}).get(service, NodeContext())
+                    )
                     if registry.services[service].auth == "oauth2" and not context.access_token:
                         raise ValueError(f"Missing credentials for service: {service}")
                     validated = reaction.validate_params(params)

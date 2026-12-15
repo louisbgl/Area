@@ -1,6 +1,7 @@
 node_modules/
 .expo/
 dist/
+.lighthouseci/
 expo-env.d.ts
 *.tsbuildinfo
 .env*.local

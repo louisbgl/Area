@@ -52,7 +52,8 @@ jobs:
           working-directory: server
       - run: uv sync --locked
       # Docker is available on the runner: the database tests start their own Postgres
-      - run: uv run pytest --cov=area_server --cov-report=term
+      - name: API tests and OpenAPI contracts (Schemathesis)
+        run: uv run pytest --cov=area_server --cov-report=term
       - name: Coverage summary
         if: always()
         run: uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"

@@ -6,14 +6,16 @@ import PageHeader from '../components/layout/PageHeader';
 import RefreshButton from '../components/layout/RefreshButton';
 import RunList from '../components/runs/RunList';
 import { useRunHistory } from '../runs/useRunHistory';
+import { useWorkflowName } from '../runs/useWorkflowName';
 
 export default function WorkflowRunsScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { page, error, loading, reload, loadMore, moreBusy, moreError } = useRunHistory(id);
+  const name = useWorkflowName(id);
   return (
     <Page>
-      <PageHeader title={t('runs.title')}>
+      <PageHeader title={name ? t('runs.titleFor', { name }) : t('runs.title')} back="/workflows">
         <RefreshButton onPress={reload} />
       </PageHeader>
       <LoadState loading={loading} error={error} onRetry={reload} />

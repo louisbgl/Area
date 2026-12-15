@@ -1,7 +1,7 @@
 from typing import Any
 
-from sqlalchemy import Index
-from sqlalchemy.orm import Mapped
+from sqlalchemy import Index, false
+from sqlalchemy.orm import Mapped, mapped_column
 
 from area_server.db import Base, CreatedAt, UpdatedAt, UserFk, UuidPk
 
@@ -15,6 +15,7 @@ class Workflow(Base):
     id: Mapped[UuidPk]
     user_id: Mapped[UserFk]
     enabled: Mapped[bool]
+    oauth_suspended: Mapped[bool] = mapped_column(server_default=false())
     trigger_type: Mapped[str]
     definition: Mapped[dict[str, Any]]
     created_at: Mapped[CreatedAt]

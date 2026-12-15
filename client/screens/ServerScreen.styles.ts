@@ -32,7 +32,7 @@ export function createStyles({ dark, colors }: Pick<Theme, 'dark' | 'colors'>) {
       borderColor: alertColors.border,
       borderWidth,
       borderRadius: radius.surface,
-      padding: space.lg,
+      padding: space.xl,
     },
   });
 }

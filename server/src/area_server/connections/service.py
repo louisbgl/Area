@@ -15,7 +15,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx2
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, delete, func, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,13 +73,20 @@ def _live_state(state: str, service_id: str) -> tuple[ColumnElement[bool], ...]:
 
 def _to_schema(row: Connection) -> schemas.Connection:
     return schemas.Connection(
-        service=row.service, account=row.account_label, connected_at=row.created_at
+        service=row.service,
+        account=row.account_label,
+        connected_at=row.created_at,
+        status="broken" if row.broken else "connected",
     )
 
 
 async def connected_services(db: AsyncSession, user_id: UUID) -> set[str]:
     """Ids of the services the user connected, e.g. `{"github"}`."""
-    return set(await db.scalars(select(Connection.service).where(Connection.user_id == user_id)))
+    return set(
+        await db.scalars(
+            select(Connection.service).where(Connection.user_id == user_id, ~Connection.broken)
+        )
+    )
 
 
 async def list_connections(db: AsyncSession, user_id: UUID) -> list[schemas.Connection]:
@@ -171,6 +178,7 @@ async def complete(
         raise ApiError(502, "provider_error", "The service refused the connection") from None
 
     columns: dict[str, Any] = {
+        "broken": False,
         "access_token": tokens.access_token,
         "refresh_token": tokens.refresh_token,
         "expires_at": tokens.expires_at,
@@ -187,6 +195,7 @@ async def complete(
         )
         .returning(Connection)
     )
+    await _resume_workflows(db, registry, user_id)
     await db.commit()
     assert row is not None  # noqa: S101 - an upsert always returns its row
     return _to_schema(row)
@@ -243,8 +252,88 @@ async def _revoke(http: httpx2.AsyncClient, registry: NodeRegistry, row: Connect
 
 async def _disable_workflows_using(db: AsyncSession, user_id: UUID, service_id: str) -> None:
     """They can't run without the tokens. `PATCH` enables them again once it's reconnected."""
-    rows = await db.scalars(select(Workflow).where(Workflow.user_id == user_id, Workflow.enabled))
+    rows = await db.scalars(select(Workflow).where(Workflow.user_id == user_id))
     for row in rows:
         graph = compile_workflow(WorkflowInput.model_validate(row.definition))
         if service_id in services_used(graph):
             row.enabled = False
+            row.oauth_suspended = False
+
+
+async def refresh_expired(
+    db: AsyncSession,
+    http: httpx2.AsyncClient,
+    registry: NodeRegistry,
+    user_id: UUID | None = None,
+    service_id: str | None = None,
+) -> None:
+    """Refresh before a runner cycle. Row locks serialize rotating refresh tokens."""
+    ids = list(
+        await db.scalars(
+            select(Connection.id)
+            .where(
+                ~Connection.broken,
+                true() if user_id is None else Connection.user_id == user_id,
+                true() if service_id is None else Connection.service == service_id,
+                Connection.expires_at <= datetime.now(UTC) + timedelta(seconds=60),
+            )
+            .order_by(Connection.id)
+        )
+    )
+    for connection_id in ids:
+        row = await db.scalar(
+            select(Connection)
+            .where(Connection.id == connection_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if row is None or row.broken or row.expires_at is None:
+            await db.commit()
+            continue
+        if row.expires_at > datetime.now(UTC) + timedelta(seconds=60):
+            await db.commit()
+            continue
+        service = registry.services.get(row.service)
+        client = oauth2.credentials(row.service)
+        if service is None or service.oauth is None or client is None:
+            # Server configuration may be repaired without user intervention.
+            await db.commit()
+            continue
+        try:
+            if not row.refresh_token:
+                raise ProviderError("Expired token has no refresh token")
+            tokens = await oauth2.refresh(
+                http, service.oauth, client, row.refresh_token, row.scopes
+            )
+        except ProviderError as exc:
+            _log.warning("%s: %s", row.service, exc)
+            row.broken = True
+            await _suspend_workflows(db, row.user_id, row.service)
+        else:
+            row.access_token = tokens.access_token
+            row.refresh_token = tokens.refresh_token or row.refresh_token
+            row.expires_at = tokens.expires_at
+            row.scopes = tokens.scopes
+        await db.commit()
+
+
+async def _suspend_workflows(db: AsyncSession, user_id: UUID, service_id: str) -> None:
+    rows = await db.scalars(select(Workflow).where(Workflow.user_id == user_id, Workflow.enabled))
+    for workflow in rows:
+        graph = compile_workflow(WorkflowInput.model_validate(workflow.definition))
+        if service_id in services_used(graph):
+            workflow.enabled = False
+            workflow.oauth_suspended = True
+
+
+async def _resume_workflows(db: AsyncSession, registry: NodeRegistry, user_id: UUID) -> None:
+    available = await connected_services(db, user_id)
+    rows = await db.scalars(
+        select(Workflow).where(Workflow.user_id == user_id, Workflow.oauth_suspended)
+    )
+    for workflow in rows:
+        graph = compile_workflow(WorkflowInput.model_validate(workflow.definition))
+        required = {s for s in services_used(graph) if registry.services[s].auth == "oauth2"}
+        if required <= available:
+            workflow.enabled = True
+            workflow.oauth_suspended = False

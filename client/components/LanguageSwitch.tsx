@@ -1,5 +1,6 @@
 import Languages from 'lucide-react-native/icons/languages';
 import { useTranslation } from 'react-i18next';
+import { setLanguage } from '../i18n';
 import IconButton from './ui/IconButton';
 
 export default function LanguageSwitch() {
@@ -10,7 +11,7 @@ export default function LanguageSwitch() {
     <IconButton
       icon={Languages}
       label={t('language.switch')}
-      onPress={() => void i18n.changeLanguage(isFrench ? 'en' : 'fr')}
+      onPress={() => setLanguage(isFrench ? 'en' : 'fr')}
     />
   );
 }

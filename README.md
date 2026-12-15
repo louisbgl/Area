@@ -69,6 +69,7 @@ To try the API by hand, there's a [Bruno](https://www.usebruno.com) collection i
 | [Database](docs/DATABASE.md) | Tables and why they look like this |
 | [Services](docs/SERVICES.md) | Each service, what access it asks for, and why |
 | [Mobile](docs/MOBILE.md) | The APK, installing it, pointing it at a server |
+| [Performance](docs/PERFORMANCE.md) | Lighthouse scores, what we fixed, how to measure |
 | [Client](client/README.md) | Running the web and mobile client outside Docker |
 | [Decisions](docs/adr/README.md) | Our ADRs |
 | [Contributing](CONTRIBUTING.md) | Branches, PRs, checks, local setup |

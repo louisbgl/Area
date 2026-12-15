@@ -16,11 +16,13 @@ export const borderWidth = 1;
 export const controlHeight = 44;
 
 export const fontSize = {
-  /** Field errors. */
+  /** Field errors, hints, small labels. */
   sm: 13,
   /** Body, labels, buttons, inputs. */
   md: 14,
-  /** Page and card titles. */
+  /** Card titles and section titles inside a page. */
+  heading: 18,
+  /** Page titles. */
   title: 24,
   /** The AREA name on the home page. */
   display: 32,
@@ -41,3 +43,18 @@ export const formWidth = 420;
 
 /** Lists: wide enough for a row's name and actions on one line. */
 export const pageWidth = 720;
+
+const px = (value: number) => `${value}px`;
+
+/** The same sizes for the web CSS files, set once on the app shell: `var(--space-md)`, `var(--radius-control)`... */
+export const cssVariables: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(space).map(([name, value]) => [`--space-${name}`, px(value)])),
+  ...Object.fromEntries(Object.entries(radius).map(([name, value]) => [`--radius-${name}`, px(value)])),
+  ...Object.fromEntries(Object.entries(fontSize).map(([name, value]) => [`--font-${name}`, px(value)])),
+  '--line-md': px(lineHeight.md),
+  '--border-width': px(borderWidth),
+  '--control-height': px(controlHeight),
+  '--icon-sm': px(icon.size.sm),
+  '--icon-md': px(icon.size.md),
+  '--page-width': px(pageWidth),
+};
