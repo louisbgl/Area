@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -8,6 +9,7 @@ class Connection(BaseModel):
     account: str | None
     """Account name on the service (e.g. GitHub login), for display."""
     connected_at: datetime
+    status: Literal["connected", "broken"] = "connected"
 
 
 class CompleteRequest(BaseModel):

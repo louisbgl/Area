@@ -484,3 +484,121 @@ def test_disconnect_disables_only_the_workflows_using_the_service(
         (EMAIL.lower(), "local.tick to local.send", True),
         ("bob@example.com", "hub.new_issue to local.send", True),
     ]
+
+
+def refresh_connections(db_url: str, hub: FakeHub) -> None:
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    from area_server.connections.service import refresh_expired
+
+    async def run() -> None:
+        engine = create_async_engine(db_url)
+        try:
+            async with (
+                async_sessionmaker(engine)() as db,
+                httpx2.AsyncClient(transport=httpx2.MockTransport(hub)) as http,
+            ):
+                await refresh_expired(db, http, fake_registry())
+        finally:
+            await engine.dispose()
+
+    asyncio.run(run())
+
+
+def test_expired_token_refresh_preserves_optional_fields(
+    client: TestClient, db_url: str, alice: dict[str, str], hub: FakeHub
+) -> None:
+    connect(client, alice)
+    sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
+    hub.token = (200, {"access_token": "renewed", "expires_in": 3600})
+    refresh_connections(db_url, hub)
+    assert sql(db_url, "SELECT access_token, refresh_token, scopes, broken FROM connections") == [
+        ("renewed", "hub-refresh", "issues:read comments:write", False)
+    ]
+    assert parse_qs(hub.sent("/token")[-1].content.decode())["grant_type"] == ["refresh_token"]
+    count = len(hub.sent("/token"))
+    refresh_connections(db_url, hub)
+    assert len(hub.sent("/token")) == count
+
+
+@pytest.mark.parametrize("response", [(400, {"error": "invalid_grant"}), (200, {})])
+def test_failed_refresh_is_visible_and_reconnection_recovers(
+    client: TestClient,
+    db_url: str,
+    alice: dict[str, str],
+    hub: FakeHub,
+    response: tuple[int, dict[str, Any]],
+) -> None:
+    connect(client, alice)
+    original = hub.token
+    sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
+    hub.token = response
+    refresh_connections(db_url, hub)
+    assert client.get("/connections", headers=alice).json()[0]["status"] == "broken"
+    count = len(hub.sent("/token"))
+    refresh_connections(db_url, hub)
+    assert len(hub.sent("/token")) == count
+    hub.token = original
+    assert connect(client, alice).json()["status"] == "connected"
+
+
+def test_refresh_rotates_refresh_token(
+    client: TestClient, db_url: str, alice: dict[str, str], hub: FakeHub
+) -> None:
+    connect(client, alice)
+    sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
+    hub.token = (
+        200,
+        {"access_token": "new-access", "refresh_token": "new-refresh", "expires_in": 3600},
+    )
+    refresh_connections(db_url, hub)
+    assert sql(db_url, "SELECT access_token, refresh_token FROM connections") == [
+        ("new-access", "new-refresh")
+    ]
+
+
+def test_expired_token_without_refresh_requires_reconnection(
+    client: TestClient, db_url: str, alice: dict[str, str], hub: FakeHub
+) -> None:
+    connect(client, alice)
+    sql(
+        db_url,
+        "UPDATE connections SET expires_at = now() - interval '1 second', refresh_token = NULL",
+    )
+    count = len(hub.sent("/token"))
+    refresh_connections(db_url, hub)
+    assert client.get("/connections", headers=alice).json()[0]["status"] == "broken"
+    assert len(hub.sent("/token")) == count
+
+
+@pytest.mark.parametrize("cancel_recovery", [False, True])
+def test_failed_refresh_disables_workflows_and_reconnect_respects_user_choice(
+    client: TestClient, db_url: str, alice: dict[str, str], hub: FakeHub, cancel_recovery: bool
+) -> None:
+    connect(client, alice)
+    add_workflow(db_url, EMAIL, "hub.new_issue", "local.send")
+    add_workflow(db_url, EMAIL, "local.tick", "hub.comment")
+    add_workflow(db_url, EMAIL, "local.tick", "local.send")
+    sql(db_url, "UPDATE workflows SET enabled = false WHERE trigger_type = 'hub.new_issue'")
+    sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
+    original = hub.token
+    hub.token = (400, {"error": "invalid_grant"})
+    refresh_connections(db_url, hub)
+    assert sql(
+        db_url, "SELECT enabled, oauth_suspended FROM workflows ORDER BY definition->>'name'"
+    ) == [(False, False), (False, True), (True, False)]
+    listed = client.get("/workflows", headers=alice).json()
+    assert any(not item["enabled"] for item in listed)
+    if cancel_recovery:
+        suspended = next(item for item in listed if item["name"] == "local.tick to hub.comment")
+        response = client.patch(
+            f"/workflows/{suspended['id']}", json={"enabled": False}, headers=alice
+        )
+        assert response.status_code == 200
+    hub.token = original
+    connect(client, alice)
+    assert sql(
+        db_url, "SELECT enabled, oauth_suspended FROM workflows ORDER BY definition->>'name'"
+    ) == [(False, False), (not cancel_recovery, False), (True, False)]

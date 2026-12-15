@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import httpx2
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -14,10 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from area_server.catalogue.nodes import NodeContext
 from area_server.catalogue.registry import NodeRegistry
 from area_server.connections.models import Connection
+from area_server.connections.service import refresh_expired
 from area_server.hooks.models import HookState, SeenEvent
 from area_server.runs.models import Run
 from area_server.workflows.engine import execute_run
-from area_server.workflows.graph import compile_workflow
+from area_server.workflows.graph import compile_workflow, services_used
 from area_server.workflows.models import Workflow
 from area_server.workflows.schemas import WorkflowInput
 
@@ -47,8 +49,20 @@ class Heartbeat:
 
 
 async def _contexts(db: AsyncSession, user_id: UUID) -> dict[str, NodeContext]:
-    connections = await db.scalars(select(Connection).where(Connection.user_id == user_id))
+    connections = await db.scalars(
+        select(Connection).where(
+            Connection.user_id == user_id,
+            ~Connection.broken,
+            (Connection.expires_at.is_(None)) | (Connection.expires_at > func.now()),
+        )
+    )
     return {c.service: NodeContext(access_token=c.access_token) for c in connections}
+
+
+def _missing_connection(
+    registry: NodeRegistry, services: set[str], contexts: dict[str, NodeContext]
+) -> bool:
+    return any(registry.services[s].auth == "oauth2" and s not in contexts for s in services)
 
 
 async def _execute_pending(
@@ -66,12 +80,27 @@ async def _execute_pending(
             if run is None or run.status != "pending":
                 continue
             workflow = await db.get(Workflow, run.workflow_id)
-            if workflow is None:
+            if workflow is None or not workflow.enabled:
                 continue
             try:
                 graph = compile_workflow(WorkflowInput.model_validate(run.definition))
                 contexts = await _contexts(db, workflow.user_id)
-                await execute_run(db, run, graph, registry, contexts)
+                if _missing_connection(registry, services_used(graph), contexts):
+                    continue
+
+                async def resolve_context(
+                    service_id: str, user_id: UUID = workflow.user_id
+                ) -> NodeContext:
+                    if registry.services[service_id].auth != "oauth2":
+                        return NodeContext()
+                    async with httpx2.AsyncClient(timeout=10) as http:
+                        await refresh_expired(db, http, registry, user_id, service_id)
+                    available = await _contexts(db, user_id)
+                    if service_id not in available:
+                        raise ValueError(f"Missing credentials for service: {service_id}")
+                    return available[service_id]
+
+                await execute_run(db, run, graph, registry, contexts, resolve_context)
             except Exception as exc:
                 await db.rollback()
                 run = await db.get(Run, run_id)
@@ -88,6 +117,11 @@ async def _poll_workflow(
     sessions: async_sessionmaker[AsyncSession], registry: NodeRegistry, workflow_id: UUID
 ) -> None:
     async with sessions() as db:
+        user_id = await db.scalar(select(Workflow.user_id).where(Workflow.id == workflow_id))
+        if user_id is None:
+            return
+        async with httpx2.AsyncClient(timeout=10) as http:
+            await refresh_expired(db, http, registry, user_id)
         # Serialize polling with edits, toggles and deletion of this workflow.
         workflow = await db.scalar(
             select(Workflow).where(Workflow.id == workflow_id).with_for_update()
@@ -99,6 +133,8 @@ async def _poll_workflow(
         action = registry.actions[doc.trigger.type]
         service = action.id.split(".", 1)[0]
         contexts = await _contexts(db, workflow.user_id)
+        if _missing_connection(registry, services_used(compile_workflow(doc)), contexts):
+            return
         context = contexts.get(service, NodeContext())
         if registry.services[service].auth == "oauth2" and not context.access_token:
             raise ValueError(f"Missing credentials for service: {service}")
@@ -159,6 +195,8 @@ async def poll_once(sessions: async_sessionmaker[AsyncSession], registry: NodeRe
                 .values(status="failed", error=INTERRUPTED, finished_at=datetime.now(UTC))
             )
             await db.commit()
+        async with sessions() as db, httpx2.AsyncClient(timeout=10) as http:
+            await refresh_expired(db, http, registry)
         await _execute_pending(sessions, registry)
 
         async with sessions() as db:

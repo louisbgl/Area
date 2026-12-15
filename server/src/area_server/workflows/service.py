@@ -110,6 +110,7 @@ async def replace(
         await db.execute(delete(SeenEvent).where(SeenEvent.workflow_id == row.id))
     elif row.enabled != doc.enabled:
         await db.execute(delete(HookState).where(HookState.workflow_id == row.id))
+    row.oauth_suspended = False
     row.enabled = doc.enabled
     row.trigger_type = doc.trigger.type
     row.definition = _definition(doc)
@@ -126,6 +127,7 @@ async def set_enabled(
     if row.enabled != enabled:
         # Reactivation establishes a fresh baseline; keep seen ids as a deduplication guard.
         await db.execute(delete(HookState).where(HookState.workflow_id == row.id))
+    row.oauth_suspended = False
     row.enabled = enabled
     return await _saved(db, row)
 
