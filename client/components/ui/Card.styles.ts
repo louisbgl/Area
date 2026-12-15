@@ -35,9 +35,8 @@ export function createStyles({ dark, colors }: Theme) {
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'center',
       alignItems: 'center',
-      gap: space.xs,
+      gap: space.sm,
     },
   });
 }

@@ -6,7 +6,7 @@ import ServiceLogo from '../../workflows/ServiceLogo.web';
 import MutedText from '../layout/MutedText';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
-import { Card, CardDescription, CardTitle } from '../ui/Card';
+import { Card, CardDescription, CardFooter, CardTitle } from '../ui/Card';
 import { styles } from './ServiceCard.styles';
 
 type Props = {
@@ -45,29 +45,29 @@ export default function ServiceCard({ service, connection, busy, disabled, onCon
         confirming ? (
           <View style={styles.confirmation}>
             <MutedText>{t('services.disconnectWarning', { service: service.name })}</MutedText>
-            <View style={styles.footer}>
+            <CardFooter>
               <Button variant="outline" disabled={disabled} onPress={() => setConfirming(false)}>
                 {t('services.cancel')}
               </Button>
               <Button disabled={disabled} onPress={() => { setConfirming(false); onDisconnect(); }}>
                 {t('services.confirmDisconnect')}
               </Button>
-            </View>
+            </CardFooter>
           </View>
         ) : (
-          <View style={styles.footer}>
+          <CardFooter>
             <Button variant="outline" busy={busy} disabled={disabled} onPress={() => setConfirming(true)}>
               {t(busy ? 'services.disconnecting' : 'services.disconnect')}
             </Button>
-          </View>
+          </CardFooter>
         )
       )}
       {!ready && (
-        <View style={styles.footer}>
+        <CardFooter>
           <Button busy={busy} disabled={disabled} onPress={onConnect}>
             {t(busy ? 'services.connecting' : 'services.connect')}
           </Button>
-        </View>
+        </CardFooter>
       )}
     </Card>
   );
