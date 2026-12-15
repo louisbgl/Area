@@ -1,0 +1,5 @@
+.builder-service-logo { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--builder-card); }
+.builder-service-logo img { width: 17px; height: 17px; }
+.builder-service-ntfy { background: #e2f3ed; }
+.builder-service-ntfy img { filter: invert(40%) sepia(22%) saturate(1046%) hue-rotate(115deg) brightness(92%); }
+.builder-service-github { background: #f1f5f9; }

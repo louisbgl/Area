@@ -21,7 +21,11 @@
       "not_implemented": "Cette fonctionnalité n’est pas encore disponible.",
       "forbidden": "Vous n’avez pas accès à cette action.",
       "network_error": "Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.",
-      "unknown": "Un problème inattendu est survenu. Réessayez plus tard."
+      "unknown": "Un problème inattendu est survenu. Réessayez plus tard.",
+      "access_denied": "Connexion annulée. Vous pouvez réessayer.",
+      "provider_error": "Le service n’a pas pu terminer la connexion. Réessayez.",
+      "invalid_state": "Cette demande de connexion a expiré ou est invalide. Recommencez.",
+      "service_unavailable": "Ce service n’est pas configuré sur le serveur."
     }
   },
   "notFound": {
@@ -250,5 +254,27 @@
       "failed": "Échouée",
       "skipped": "Ignorée"
     }
+  },
+  "services": {
+    "title": "Services",
+    "connected": "Connecté",
+    "disconnected": "Non connecté",
+    "noAuth": "Disponible",
+    "connect": "Connecter",
+    "connecting": "Connexion…",
+    "success": "Service connecté.",
+    "empty": "Aucun service disponible sur ce serveur.",
+    "webOnly": "Connectez vos services depuis le site web.",
+    "descriptions": {
+      "github": "Issues des dépôts publics",
+      "ntfy": "Notifications push sur téléphone et ordinateur"
+    },
+    "noAuthHint": "Aucun compte requis.",
+    "disconnect": "Déconnecter",
+    "disconnecting": "Déconnexion…",
+    "confirmDisconnect": "Confirmer la déconnexion",
+    "cancel": "Annuler",
+    "disconnectWarning": "Déconnecter {{service}} ? Les workflows utilisant ce service seront désactivés.",
+    "disconnectedSuccess": "Service déconnecté. Les workflows utilisant ce service ont été désactivés."
   }
 }

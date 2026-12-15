@@ -19,6 +19,7 @@ export default function HomeScreen() {
       <TextLink href="/server">{t('server.title')}</TextLink>
       <TextLink href="/workflows">{t('workflows.title')}</TextLink>
       {Platform.OS === 'web' && <TextLink href="/workflows/builder">{t('builder.title')}</TextLink>}
+      {Platform.OS === 'web' && <TextLink href="/connections">{t('services.title')}</TextLink>}
       <ApkLink />
       <AccountBar />
     </View>

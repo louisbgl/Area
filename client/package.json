@@ -12,7 +12,7 @@
     "lint": "eslint . --max-warnings=0",
     "android": "expo start --android",
     "android:run": "expo run:android",
-    "test": "node --experimental-strip-types --test server/*.test.mjs auth/*.test.mjs workflows/*.test.mjs runs/*.test.mjs"
+    "test": "node --experimental-strip-types --test server/*.test.mjs auth/*.test.mjs workflows/*.test.mjs runs/*.test.mjs connections/*.test.mjs"
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0"

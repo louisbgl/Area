@@ -267,3 +267,19 @@ while that request runs. Network failures use the client code `network_error`.
 ```
 
 Service logos in `public/services/` come from [Simple Icons](https://github.com/simple-icons/simple-icons), distributed under CC0. New catalogue services without a bundled logo display their initial.
+
+## Web service connections
+
+Open **Services** from home (`/connections`). Cards combine the public catalogue with
+`/connections`: OAuth2 services offer **Connect**, connected accounts show their label,
+and services with no authentication are ready to use immediately.
+
+Connecting opens the provider in the same tab. On return, the client validates the
+pending service/state/server from session storage and calls
+`/connections/{service}/complete` using the restored AREA session. It then replaces
+the callback URL with `/connections`, keeping the result message across navigation.
+Provider cancellation, expired requests and API failures show translated messages.
+The server must allow the exact web origin followed by `/connections` in `REDIRECT_URIS`
+and have the provider credentials configured. **Disconnect** asks for confirmation,
+revokes the connection through the API and refreshes the list. Workflows using that
+service are disabled by the server; reconnecting does not re-enable them automatically.
