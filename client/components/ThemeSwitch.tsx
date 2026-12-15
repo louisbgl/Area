@@ -1,8 +1,8 @@
 import { useTheme } from 'expo-router';
-import { useTranslation } from 'react-i18next';
 import Moon from 'lucide-react-native/icons/moon';
 import Sun from 'lucide-react-native/icons/sun';
-import HeaderButton from './HeaderButton';
+import { useTranslation } from 'react-i18next';
+import IconButton from './ui/IconButton';
 
 type Props = {
   onPress: () => void;
@@ -10,17 +10,15 @@ type Props = {
 };
 
 export default function ThemeSwitch({ onPress, disabled }: Props) {
-  const { dark, colors } = useTheme();
+  const { dark } = useTheme();
   const { t } = useTranslation();
-  const Icon = dark ? Sun : Moon;
 
   return (
-    <HeaderButton
+    <IconButton
+      icon={dark ? Sun : Moon}
       label={t(dark ? 'theme.light' : 'theme.dark')}
       onPress={onPress}
       disabled={disabled}
-    >
-      <Icon size={20} color={colors.text} strokeWidth={1.75} aria-hidden />
-    </HeaderButton>
+    />
   );
 }

@@ -80,7 +80,7 @@ Expo Go. HTTPS addresses are also supported.
 
 ```sh
 npm run typecheck
-npm run test:server
+npm test
 npx expo export --platform android
 ```
 

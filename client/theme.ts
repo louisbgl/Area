@@ -16,6 +16,30 @@ export const errorColors = {
   dark: { background: '#2d1b27', border: '#713047', accent: '#fda4af' },
 };
 
+/** Colors the navigation theme has no slot for. `onPrimary`: text on a primary background. */
+export const uiColors = {
+  light: { onPrimary: '#ffffff', muted: '#475569' },
+  dark: { onPrimary: '#0f172a', muted: '#94a3b8' },
+};
+
+/** Badge colors, by meaning. `neutral`: waiting or off. */
+export const toneColors = {
+  light: {
+    success: { background: '#dcfce7', text: '#166534' },
+    danger: { background: '#ffe4e6', text: '#9f1239' },
+    info: { background: '#dbeafe', text: '#1e40af' },
+    neutral: { background: '#f1f5f9', text: '#334155' },
+  },
+  dark: {
+    success: { background: '#14532d', text: '#bbf7d0' },
+    danger: { background: '#4c0519', text: '#fecdd3' },
+    info: { background: '#1e3a8a', text: '#bfdbfe' },
+    neutral: { background: '#334155', text: '#e2e8f0' },
+  },
+};
+
+export type Tone = keyof typeof toneColors.light;
+
 const lightTheme = {
   ...DefaultTheme,
   fonts: navigationFonts,

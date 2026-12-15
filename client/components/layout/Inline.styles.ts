@@ -1,9 +1,11 @@
 import { StyleSheet } from 'react-native';
+import { space } from '../../tokens';
 
 export const styles = StyleSheet.create({
-  headerActions: {
+  row: {
     flexDirection: 'row',
-    gap: 8,
-    marginRight: 16,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.sm,
   },
 });

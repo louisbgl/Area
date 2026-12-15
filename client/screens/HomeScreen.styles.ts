@@ -1,5 +1,6 @@
 import type { Theme } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { fontSize, lineHeight, space } from '../tokens';
 import { fonts } from '../typography';
 
 export function createStyles(colors: Theme['colors']) {
@@ -9,23 +10,19 @@ export function createStyles(colors: Theme['colors']) {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      padding: 24,
-      gap: 16,
+      padding: space.xl,
+      gap: space.lg,
     },
     title: {
       color: colors.text,
-      fontSize: 32,
+      fontSize: fontSize.display,
       fontFamily: fonts.bold,
     },
     body: {
       color: colors.text,
       fontFamily: fonts.regular,
-    },
-    link: {
-      color: colors.primary,
-      fontFamily: fonts.medium,
-      padding: 12,
-      textDecorationLine: 'underline',
+      fontSize: fontSize.md,
+      lineHeight: lineHeight.md,
     },
   });
 }

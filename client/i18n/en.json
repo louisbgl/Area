@@ -51,5 +51,204 @@
     "unreachable": "AREA server unreachable. Check the address, your connection and that the server is running.",
     "loadError": "Could not load the saved address. You can enter it again.",
     "saveError": "Could not save the address on this device. Try again."
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "description": "Log in to manage your workflows.",
+      "submit": "Log in",
+      "noAccount": "No account yet?"
+    },
+    "signup": {
+      "title": "Sign up",
+      "description": "Create your AREA account. We will send you an email to confirm it.",
+      "submit": "Create my account",
+      "hasAccount": "Already have an account?"
+    },
+    "signupSent": {
+      "title": "Check your email",
+      "description": "We sent you a link to confirm your account. Open it, then log in."
+    },
+    "confirm": {
+      "title": "Confirm your account",
+      "confirming": "Confirming your account…",
+      "confirmed": "Your account is confirmed. You can log in.",
+      "failed": "We could not confirm your account."
+    },
+    "toLogin": "Go to login",
+    "logout": "Log out",
+    "signedInAs": "Logged in as {{email}}"
+  },
+  "form": {
+    "email": "Email",
+    "password": "Password",
+    "errors": {
+      "required": "Required.",
+      "invalidEmail": "Enter a valid email address.",
+      "passwordLength": "Use {{min}} to {{max}} characters."
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "builder": {
+    "title": "Create a workflow",
+    "editTitle": "Edit workflow",
+    "name": "Workflow name",
+    "namePlaceholder": "E.g. My important alerts",
+    "when": "When this happens…",
+    "then": "Do this",
+    "condition": "Depending on a condition",
+    "optional": "Optional",
+    "service": "Service",
+    "chooseService": "Choose a service",
+    "event": "Event",
+    "action": "Action",
+    "choose": "Choose…",
+    "default": "Default",
+    "yes": "Yes",
+    "no": "No",
+    "required": "Required",
+    "step": "Step",
+    "trigger": "Trigger",
+    "newReaction": "New reaction",
+    "reactionNumber": "Reaction {{number}}",
+    "addReaction": "Add a reaction",
+    "moveUp": "Move reaction {{number}} up",
+    "moveDown": "Move reaction {{number}} down",
+    "removeReaction": "Remove reaction {{number}}",
+    "addCondition": "Add a condition",
+    "removeCondition": "Remove the condition (its reactions move to \"Always\")",
+    "compare": "Compare two values",
+    "left": "Data or text",
+    "right": "Value to compare",
+    "comparison": "Comparison",
+    "branches": {
+      "then": "If true",
+      "else": "Otherwise"
+    },
+    "operators": {
+      "equals": "Equals",
+      "not_equals": "Does not equal",
+      "contains": "Contains",
+      "not_contains": "Does not contain"
+    },
+    "branchEnds": "Nothing runs here yet. Add a reaction, or move one here with the menu on its card.",
+    "insertData": "Variables",
+    "insertInto": "Insert a variable into {{field}}",
+    "unsupportedField": "This field type is not supported yet.",
+    "unavailableNode": "Unavailable: {{type}}",
+    "noTriggers": "No triggers available on this server.",
+    "noReactions": "No reactions available on this server.",
+    "connectionRequired": "Connection required",
+    "connectFirst": "Connect {{service}} before using this service.",
+    "refreshServices": "Refresh services",
+    "loading": "Loading workflow…",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "unsaved": "Unsaved changes",
+    "enable": "Enable this workflow",
+    "checkFields": "Check the highlighted fields.",
+    "leaveWarning": "Leave without saving your changes?",
+    "webOnly": "Workflows can be created on the website.",
+    "errors": {
+      "missing": "This field is required.",
+      "invalid": "Check this value.",
+      "string_too_long": "This value is too long.",
+      "string_too_short": "This value is too short.",
+      "string_pattern_mismatch": "This value has an invalid format.",
+      "unknown_node_type": "This operation is no longer available. Choose another one.",
+      "wrong_node_kind": "Choose an operation suitable for this step.",
+      "service_not_connected": "Connect this service before continuing.",
+      "invalid_key_path": "This data reference is invalid.",
+      "unknown_key_path": "This data no longer exists. Choose another value.",
+      "unavailable_key_path": "This data does not come from an earlier step in this branch.",
+      "int_parsing": "Enter a whole number.",
+      "int_type": "Enter a whole number.",
+      "float_parsing": "Enter a number.",
+      "bool_parsing": "Choose yes or no.",
+      "literal_error": "Choose one of the available values."
+    },
+    "nodes": {
+      "ntfy": {
+        "message_received": "Message received",
+        "send": "Send notification"
+      },
+      "github": {
+        "new_issue": "New issue"
+      }
+    },
+    "parameters": {
+      "topic": "Topic",
+      "message": "Message",
+      "title": "Title",
+      "priority": "Priority",
+      "repo": "Repository"
+    },
+    "outputs": {
+      "message": "Message",
+      "title": "Title",
+      "id": "ID",
+      "time": "Time",
+      "number": "Number",
+      "body": "Description",
+      "url": "Link",
+      "author": "Author",
+      "labels": "Labels"
+    },
+    "valueTypes": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Yes / No"
+    },
+    "thenHint": "Runs every time, in this order.",
+    "thenAlways": "Always do this",
+    "thenAlwaysHint": "Runs every time, in this order, before the condition.",
+    "conditionHint": "Then, depending on a comparison, run the \"If true\" reactions or the \"Otherwise\" ones.",
+    "placement": {
+      "label": "Where reaction {{number}} runs",
+      "steps": "Always",
+      "stepsHint": "Every time, before the condition",
+      "then": "If true",
+      "thenHint": "Only when the condition is true",
+      "else": "Otherwise",
+      "elseHint": "Only when the condition is false"
+    }
+  },
+  "workflows": {
+    "title": "My workflows",
+    "new": "New workflow",
+    "refresh": "Refresh",
+    "empty": "No workflows yet. Create one on the website.",
+    "startsWhen": "Starts when: {{trigger}}",
+    "enable": "Enable {{name}}",
+    "on": "On",
+    "off": "Off",
+    "neverRun": "Never run yet",
+    "runs": "Runs",
+    "edit": "Edit"
+  },
+  "runs": {
+    "title": "Runs",
+    "detailsTitle": "Run details",
+    "empty": "This workflow has not run yet.",
+    "details": "Details",
+    "loadMore": "Load more",
+    "noData": "No data.",
+    "condition": "Condition",
+    "triggerStep": "Trigger: {{name}}",
+    "deletedWorkflow": "Deleted workflow",
+    "duration": "Took {{duration}}",
+    "branch": {
+      "then": "Condition true: the \"If true\" branch ran.",
+      "else": "Condition false: the \"Otherwise\" branch ran."
+    },
+    "status": {
+      "pending": "Waiting",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    }
   }
 }
