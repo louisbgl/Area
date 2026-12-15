@@ -20,9 +20,9 @@ export const fontSize = {
   sm: 13,
   /** Body, labels, buttons, inputs. */
   md: 14,
-  /** Section titles inside a page. */
+  /** Card titles and section titles inside a page. */
   heading: 18,
-  /** Page and card titles. */
+  /** Page titles. */
   title: 24,
   /** The AREA name on the home page. */
   display: 32,

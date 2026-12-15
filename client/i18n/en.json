@@ -7,7 +7,10 @@
     "intro": "Manage your automations, connect your services and build your next workflow.",
     "workflowsDescription": "View your workflows, their status and the results of their runs.",
     "servicesDescription": "Connect your accounts to use them in your automations.",
-    "createDescription": "Choose a trigger and assemble your actions and conditions."
+    "createDescription": "Choose a trigger and assemble your actions and conditions.",
+    "openWorkflows": "View my workflows",
+    "openServices": "Manage my services",
+    "startBuilding": "Start building"
   },
   "apiErrors": {
     "title": "Unable to continue",
@@ -234,7 +237,6 @@
   },
   "workflows": {
     "title": "My workflows",
-    "new": "New workflow",
     "refresh": "Refresh",
     "empty": "No workflows yet. Create one on the website.",
     "startsWhen": "Starts when: {{trigger}}",
@@ -243,7 +245,12 @@
     "off": "Off",
     "neverRun": "Never run yet",
     "runs": "Runs",
-    "edit": "Edit"
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "deleteWarning": "Delete “{{name}}”? Its run history will be deleted too.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete for good"
   },
   "runs": {
     "title": "Runs",
@@ -266,7 +273,8 @@
       "succeeded": "Succeeded",
       "failed": "Failed",
       "skipped": "Skipped"
-    }
+    },
+    "titleFor": "Runs of “{{name}}”"
   },
   "services": {
     "title": "Services",

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import ApiErrorNotice from '../components/ApiErrorNotice';
+import SuccessNotice from '../components/SuccessNotice';
 import LoadState from '../components/layout/LoadState';
 import MutedText from '../components/layout/MutedText';
 import Page from '../components/layout/Page';
@@ -16,7 +17,7 @@ export default function ServicesScreen() {
       <PageHeader title={t('services.title')}><RefreshButton onPress={reload} /></PageHeader>
       <LoadState loading={loading} error={error} onRetry={reload} />
       {connectionError && <ApiErrorNotice code={connectionError} />}
-      {notice && <MutedText>{t(`services.${notice}`)}</MutedText>}
+      {notice && <SuccessNotice message={t(`services.${notice}`)} />}
       {data && !error && data.services.length === 0 && <MutedText>{t('services.empty')}</MutedText>}
       {data && !error && data.services.map((service) => (
         <ServiceCard

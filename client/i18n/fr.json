@@ -7,7 +7,10 @@
     "intro": "Retrouvez vos automatisations, connectez vos services et créez votre prochain workflow.",
     "workflowsDescription": "Consultez vos workflows, leur état et les résultats de leurs exécutions.",
     "servicesDescription": "Connectez vos comptes pour les utiliser dans vos automatisations.",
-    "createDescription": "Choisissez un déclencheur et assemblez vos actions et conditions."
+    "createDescription": "Choisissez un déclencheur et assemblez vos actions et conditions.",
+    "openWorkflows": "Voir mes workflows",
+    "openServices": "Gérer mes services",
+    "startBuilding": "Commencer"
   },
   "apiErrors": {
     "title": "Impossible de continuer",
@@ -234,7 +237,6 @@
   },
   "workflows": {
     "title": "Mes workflows",
-    "new": "Nouveau workflow",
     "refresh": "Actualiser",
     "empty": "Aucun workflow pour l'instant. Créez-en un sur le site web.",
     "startsWhen": "Démarre quand : {{trigger}}",
@@ -243,7 +245,12 @@
     "off": "Désactivé",
     "neverRun": "Jamais exécuté",
     "runs": "Exécutions",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleting": "Suppression…",
+    "deleteWarning": "Supprimer « {{name}} » ? Son historique d'exécutions sera aussi supprimé.",
+    "cancel": "Annuler",
+    "confirmDelete": "Supprimer définitivement"
   },
   "runs": {
     "title": "Exécutions",
@@ -266,7 +273,8 @@
       "succeeded": "Réussie",
       "failed": "Échouée",
       "skipped": "Ignorée"
-    }
+    },
+    "titleFor": "Exécutions de « {{name}} »"
   },
   "services": {
     "title": "Services",

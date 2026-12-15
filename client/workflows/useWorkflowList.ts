@@ -9,7 +9,10 @@ export type WorkflowSummary = components['schemas']['WorkflowSummary'];
 
 const loadList = (api: Api, signal: AbortSignal) => api.GET('/workflows', { signal }).then(unwrap);
 
-/** The user's workflows. `toggle` flips the switch at once, and back if the server refuses. */
+/**
+ * The user's workflows. `toggle` flips the switch at once, and back if the server refuses.
+ * `remove` takes the workflow off the list once the server deleted it.
+ */
 export function useWorkflowList() {
   const { data, setData, error, loading, reload } = useLoad(loadList);
   const [busy, setBusy] = useState<string[]>([]);
@@ -37,5 +40,20 @@ export function useWorkflowList() {
     }
   }
 
-  return { workflows: data, error, loading, reload, toggle, busy, failures };
+  async function remove(id: string) {
+    setBusy((ids) => [...ids, id]);
+    setFailures(({ [id]: _, ...others }) => others);
+    try {
+      const api = await getApi();
+      const result = await api.DELETE('/workflows/{workflow_id}', { params: { path: { workflow_id: id } } });
+      if (result.error !== undefined) throw result.error;
+      setData((list) => list?.filter((item) => item.id !== id) ?? list);
+    } catch (failure) {
+      setFailures((all) => ({ ...all, [id]: getErrorCode(failure) }));
+    } finally {
+      setBusy((ids) => ids.filter((other) => other !== id));
+    }
+  }
+
+  return { workflows: data, error, loading, reload, toggle, remove, busy, failures };
 }

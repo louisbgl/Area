@@ -21,7 +21,7 @@ export function createStyles({ dark, colors }: Theme) {
     title: {
       color: colors.text,
       fontFamily: fonts.bold,
-      fontSize: fontSize.title,
+      fontSize: fontSize.heading,
     },
     description: {
       color: uiColors[dark ? 'dark' : 'light'].muted,
