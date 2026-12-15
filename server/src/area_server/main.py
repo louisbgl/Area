@@ -13,6 +13,7 @@ from area_server import errors
 from area_server.auth.router import router as auth_router
 from area_server.catalogue.registry import create_registry
 from area_server.catalogue.router import router as catalogue_router
+from area_server.connections.crypto import token_cipher
 from area_server.connections.router import router as connections_router
 from area_server.db import session_factory
 from area_server.health.router import router as health_router
@@ -23,6 +24,7 @@ from area_server.workflows.router import router as workflows_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    token_cipher()  # Fail at startup rather than on the first token write.
     app.state.node_registry = create_registry()
     task = None
     heartbeat = None

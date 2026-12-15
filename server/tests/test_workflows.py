@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from support import EMAIL, FakeMailer, headers_for, sql
 
 from area_server.catalogue.registry import get_registry
+from area_server.connections.crypto import token_cipher
 from area_server.main import app
 
 MISSING = "0190f2b0-0000-7000-8000-000000000000"
@@ -35,7 +36,8 @@ def connect(db_url: str, service: str, email: str = EMAIL) -> None:
     sql(
         db_url,
         "INSERT INTO connections (id, user_id, service, access_token, scopes) "
-        f"SELECT gen_random_uuid(), id, '{service}', 'token', '' FROM users "
+        f"SELECT gen_random_uuid(), id, '{service}', "
+        f"'{token_cipher().encrypt(b'token').decode()}', '' FROM users "
         f"WHERE email = '{email.lower()}'",
     )
 
