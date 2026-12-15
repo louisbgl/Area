@@ -36,7 +36,7 @@ async def get_workflow(workflow_id: UUID, user: CurrentUser, db: Session) -> Wor
 
 @router.put(
     "/workflows/{workflow_id}",
-    responses=problems(401, 404, 422),
+    responses=problems(401, 404, 409, 422),
     summary="Replace the whole workflow. Validated fully on save.",
 )
 async def replace_workflow(
@@ -63,3 +63,13 @@ async def patch_workflow(
 )
 async def delete_workflow(workflow_id: UUID, user: CurrentUser, db: Session) -> None:
     await service.remove(db, user.id, workflow_id)
+
+
+@router.post(
+    "/workflows/{workflow_id}/archive",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=problems(401, 404, 422),
+    summary="Archive and disable a workflow, preserving its history.",
+)
+async def archive_workflow(workflow_id: UUID, user: CurrentUser, db: Session) -> None:
+    await service.archive(db, user.id, workflow_id)

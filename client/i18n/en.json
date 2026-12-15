@@ -263,7 +263,11 @@
     "deleting": "Deleting…",
     "deleteWarning": "Delete “{{name}}”? Its run history will be deleted too.",
     "cancel": "Cancel",
-    "confirmDelete": "Delete for good"
+    "confirmDelete": "Delete for good",
+    "archive": "Archive",
+    "archiving": "Archiving…",
+    "archiveWarning": "Archive “{{name}}”? The workflow will be disabled and its history preserved.",
+    "confirmArchive": "Confirm archive"
   },
   "runs": {
     "title": "Runs",
