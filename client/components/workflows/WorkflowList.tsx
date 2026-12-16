@@ -10,11 +10,11 @@ type Props = {
   /** Error code by id, when the server refused a switch. */
   failures: Record<string, string>;
   onToggle: (id: string, enabled: boolean) => void;
-  onDelete: (id: string) => void;
+  onArchive: (id: string) => void;
 };
 
 /** Every workflow of the user, or a line saying there are none yet. */
-export default function WorkflowList({ workflows, busy, failures, onToggle, onDelete }: Props) {
+export default function WorkflowList({ workflows, busy, failures, onToggle, onArchive }: Props) {
   const { t } = useTranslation();
   if (workflows.length === 0) return <MutedText>{t('workflows.empty')}</MutedText>;
   return workflows.map((workflow) => (
@@ -24,7 +24,7 @@ export default function WorkflowList({ workflows, busy, failures, onToggle, onDe
       busy={busy.includes(workflow.id)}
       failure={failures[workflow.id]}
       onToggle={(enabled) => onToggle(workflow.id, enabled)}
-      onDelete={() => onDelete(workflow.id)}
+      onArchive={() => onArchive(workflow.id)}
     />
   ));
 }

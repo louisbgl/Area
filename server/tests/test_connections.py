@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from support import EMAIL, FakeMailer, headers_for, sql
 
 from area_server.catalogue.registry import get_registry
+from area_server.connections.crypto import token_cipher
 from area_server.http import get_http
 from area_server.main import app
 
@@ -144,7 +145,10 @@ def test_tokens_are_stored_for_the_user(
         "SELECT u.email, c.access_token, c.refresh_token, c.expires_at, c.scopes "
         "FROM connections c JOIN users u ON u.id = c.user_id",
     )
-    assert (user_email, access, refresh) == (EMAIL.lower(), "hub-access", "hub-refresh")
+    assert user_email == EMAIL.lower()
+    assert access != "hub-access" and refresh != "hub-refresh"
+    assert token_cipher().decrypt(access.encode()) == b"hub-access"
+    assert token_cipher().decrypt(refresh.encode()) == b"hub-refresh"
     assert expires_at is not None
     # The provider separated them with commas: stored space-separated, as RFC 6749 does
     assert scopes == "issues:read comments:write"
@@ -383,9 +387,9 @@ def test_connecting_again_replaces_the_tokens(
 
     assert connect(client, alice).status_code == 200
 
-    assert sql(db_url, "SELECT access_token, refresh_token FROM connections") == [
-        ("new-access", None)
-    ]
+    ((access, refresh),) = sql(db_url, "SELECT access_token, refresh_token FROM connections")
+    assert token_cipher().decrypt(access.encode()) == b"new-access"
+    assert refresh is None
 
 
 @pytest.mark.parametrize("service", ["nope", "local"])
@@ -514,9 +518,12 @@ def test_expired_token_refresh_preserves_optional_fields(
     sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
     hub.token = (200, {"access_token": "renewed", "expires_in": 3600})
     refresh_connections(db_url, hub)
-    assert sql(db_url, "SELECT access_token, refresh_token, scopes, broken FROM connections") == [
-        ("renewed", "hub-refresh", "issues:read comments:write", False)
-    ]
+    ((access, refresh, scopes, broken),) = sql(
+        db_url, "SELECT access_token, refresh_token, scopes, broken FROM connections"
+    )
+    assert token_cipher().decrypt(access.encode()) == b"renewed"
+    assert token_cipher().decrypt(refresh.encode()) == b"hub-refresh"
+    assert (scopes, broken) == ("issues:read comments:write", False)
     assert parse_qs(hub.sent("/token")[-1].content.decode())["grant_type"] == ["refresh_token"]
     count = len(hub.sent("/token"))
     refresh_connections(db_url, hub)
@@ -554,9 +561,9 @@ def test_refresh_rotates_refresh_token(
         {"access_token": "new-access", "refresh_token": "new-refresh", "expires_in": 3600},
     )
     refresh_connections(db_url, hub)
-    assert sql(db_url, "SELECT access_token, refresh_token FROM connections") == [
-        ("new-access", "new-refresh")
-    ]
+    ((access, refresh),) = sql(db_url, "SELECT access_token, refresh_token FROM connections")
+    assert token_cipher().decrypt(access.encode()) == b"new-access"
+    assert token_cipher().decrypt(refresh.encode()) == b"new-refresh"
 
 
 def test_expired_token_without_refresh_requires_reconnection(
@@ -602,3 +609,42 @@ def test_failed_refresh_disables_workflows_and_reconnect_respects_user_choice(
     assert sql(
         db_url, "SELECT enabled, oauth_suspended FROM workflows ORDER BY definition->>'name'"
     ) == [(False, False), (not cancel_recovery, False), (True, False)]
+
+
+@pytest.mark.parametrize("column", ["access_token", "refresh_token"])
+def test_tampered_stored_tokens_are_refused_before_provider_call(
+    client: TestClient, db_url: str, alice: dict[str, str], hub: FakeHub, column: str
+) -> None:
+    connect(client, alice)
+    ((stored,),) = sql(db_url, f"SELECT {column} FROM connections")
+    changed = bytearray(base64.urlsafe_b64decode(stored))
+    changed[30] ^= 1
+    damaged = base64.urlsafe_b64encode(changed).decode()
+    sql(db_url, f"UPDATE connections SET {column} = '{damaged}'")
+    count = len(hub.requests)
+    with pytest.raises(ValueError, match="failed authentication"):
+        client.delete("/connections/hub", headers=alice)
+    assert len(hub.requests) == count
+
+
+def test_full_token_lifecycle_does_not_log_secrets(
+    client: TestClient,
+    db_url: str,
+    alice: dict[str, str],
+    hub: FakeHub,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    connected = connect(client, alice)
+    assert connected.status_code == 200
+    sql(db_url, "UPDATE connections SET expires_at = now() - interval '1 second'")
+    hub.token = (200, {"access_token": "renewed-secret", "refresh_token": "rotated-secret"})
+    refresh_connections(db_url, hub)
+    listed = client.get("/connections", headers=alice)
+    assert listed.status_code == 200
+    disconnected = client.delete("/connections/hub", headers=alice)
+    assert disconnected.status_code == 204
+    for secret in ("hub-access", "hub-refresh", "renewed-secret", "rotated-secret", "hub-secret"):
+        assert secret not in caplog.text

@@ -11,7 +11,7 @@ const loadList = (api: Api, signal: AbortSignal) => api.GET('/workflows', { sign
 
 /**
  * The user's workflows. `toggle` flips the switch at once, and back if the server refuses.
- * `remove` takes the workflow off the list once the server deleted it.
+ * `archive` takes the workflow off the list once the server archived it.
  */
 export function useWorkflowList() {
   const { data, setData, error, loading, reload } = useLoad(loadList);
@@ -40,12 +40,12 @@ export function useWorkflowList() {
     }
   }
 
-  async function remove(id: string) {
+  async function archive(id: string) {
     setBusy((ids) => [...ids, id]);
     setFailures(({ [id]: _, ...others }) => others);
     try {
       const api = await getApi();
-      const result = await api.DELETE('/workflows/{workflow_id}', { params: { path: { workflow_id: id } } });
+      const result = await api.POST('/workflows/{workflow_id}/archive', { params: { path: { workflow_id: id } } });
       if (result.error !== undefined) throw result.error;
       setData((list) => list?.filter((item) => item.id !== id) ?? list);
     } catch (failure) {
@@ -55,5 +55,5 @@ export function useWorkflowList() {
     }
   }
 
-  return { workflows: data, error, loading, reload, toggle, remove, busy, failures };
+  return { workflows: data, error, loading, reload, toggle, archive, busy, failures };
 }

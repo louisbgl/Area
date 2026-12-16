@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from support import EMAIL, FakeMailer, headers_for, sql
 
 from area_server.catalogue.registry import get_registry
+from area_server.connections.crypto import token_cipher
 from area_server.main import app
 
 MISSING = "0190f2b0-0000-7000-8000-000000000000"
@@ -35,7 +36,8 @@ def connect(db_url: str, service: str, email: str = EMAIL) -> None:
     sql(
         db_url,
         "INSERT INTO connections (id, user_id, service, access_token, scopes) "
-        f"SELECT gen_random_uuid(), id, '{service}', 'token', '' FROM users "
+        f"SELECT gen_random_uuid(), id, '{service}', "
+        f"'{token_cipher().encrypt(b'token').decode()}', '' FROM users "
         f"WHERE email = '{email.lower()}'",
     )
 
@@ -268,3 +270,34 @@ def test_list_only_shows_your_own_workflows(
     client: TestClient, bob: dict[str, str], created: dict[str, Any]
 ) -> None:
     assert client.get("/workflows", headers=bob).json() == []
+
+
+def test_archive_disables_and_preserves_history(
+    client: TestClient, db_url: str, alice: dict[str, str], created: dict[str, Any]
+) -> None:
+    url = f"/workflows/{created['id']}"
+    sql(
+        db_url,
+        "INSERT INTO runs (id, workflow_id, status, definition, trigger_output) "
+        f"VALUES (gen_random_uuid(), '{created['id']}', 'succeeded', '{{}}', '{{}}')",
+    )
+    for _ in range(2):
+        archived = client.post(f"{url}/archive", headers=alice)
+        assert archived.status_code == 204
+    assert client.get("/workflows", headers=alice).json() == []
+    saved = client.get(url, headers=alice).json()
+    assert saved["name"] == created["name"]
+    assert saved["enabled"] is False
+    assert sql(db_url, "SELECT count(*) FROM runs") == [(1,)]
+    enabled = client.patch(url, json={"enabled": True}, headers=alice)
+    assert enabled.status_code == 409
+    replaced = client.put(url, json=document(), headers=alice)
+    assert replaced.status_code == 409
+
+
+def test_archive_checks_ownership(
+    client: TestClient, bob: dict[str, str], created: dict[str, Any]
+) -> None:
+    for workflow in (created["id"], MISSING):
+        response = client.post(f"/workflows/{workflow}/archive", headers=bob)
+        assert response.status_code == 404

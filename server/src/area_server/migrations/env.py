@@ -72,7 +72,9 @@ async def run_async_migrations() -> None:
 
     """
 
-    connectable = create_async_engine(os.environ["DATABASE_URL"], poolclass=pool.NullPool)
+    connectable = create_async_engine(
+        os.environ["DATABASE_URL"], poolclass=pool.NullPool, hide_parameters=True
+    )
 
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)

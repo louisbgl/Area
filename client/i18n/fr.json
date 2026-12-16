@@ -263,7 +263,11 @@
     "deleting": "Suppression…",
     "deleteWarning": "Supprimer « {{name}} » ? Son historique d'exécutions sera aussi supprimé.",
     "cancel": "Annuler",
-    "confirmDelete": "Supprimer définitivement"
+    "confirmDelete": "Supprimer définitivement",
+    "archive": "Archiver",
+    "archiving": "Archivage…",
+    "archiveWarning": "Archiver « {{name}} » ? Le workflow sera désactivé et son historique conservé.",
+    "confirmArchive": "Confirmer l’archivage"
   },
   "runs": {
     "title": "Exécutions",

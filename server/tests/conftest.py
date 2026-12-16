@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import NullPool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -16,6 +17,9 @@ from area_server.mail import Mailer, get_mailer
 from area_server.main import app
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
+
+# Use an ephemeral test key, never the developer's configured encryption keys.
+os.environ["TOKEN_ENCRYPTION_KEYS"] = Fernet.generate_key().decode()
 
 # Routes open a session before the body is validated. It never connects unless a query
 # runs, so tests that don't touch the database only need a URL to exist.

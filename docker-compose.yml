@@ -40,6 +40,7 @@ services:
     ports:
       - "8080:8000"
     environment:
+      TOKEN_ENCRYPTION_KEYS: ${TOKEN_ENCRYPTION_KEYS:?set TOKEN_ENCRYPTION_KEYS in .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
       DATABASE_URL: postgresql+asyncpg://area:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/area
       SMTP_HOST: mail

@@ -64,7 +64,7 @@ async def list_workflows(db: AsyncSession, user_id: UUID) -> list[WorkflowSummar
     rows = await db.execute(
         select(models.Workflow, last_run.c.status, last_run.c.created_at)
         .outerjoin(last_run, true())
-        .where(models.Workflow.user_id == user_id)
+        .where(models.Workflow.user_id == user_id, models.Workflow.archived.is_(False))
         .order_by(models.Workflow.updated_at.desc(), models.Workflow.id)
     )
     return [
@@ -103,6 +103,8 @@ async def replace(
     db: AsyncSession, registry: NodeRegistry, user_id: UUID, workflow_id: UUID, doc: WorkflowInput
 ) -> Workflow:
     row = await _owned(db, user_id, workflow_id)
+    if row.archived:
+        raise ApiError(409, "conflict", "Archived workflows cannot be edited")
     ensure_valid(compile_workflow(doc), registry, await connected_services(db, user_id))
     if row.definition["trigger"] != _definition(doc)["trigger"]:
         # A new trigger starts from scratch: events seen by the old one mean nothing now
@@ -121,6 +123,8 @@ async def set_enabled(
     db: AsyncSession, registry: NodeRegistry, user_id: UUID, workflow_id: UUID, enabled: bool
 ) -> Workflow:
     row = await _owned(db, user_id, workflow_id)
+    if row.archived and enabled:
+        raise ApiError(409, "conflict", "Archived workflows cannot be enabled")
     if enabled:
         graph = compile_workflow(_to_schema(row))
         ensure_connected(graph, registry, await connected_services(db, user_id))
@@ -135,4 +139,12 @@ async def set_enabled(
 async def remove(db: AsyncSession, user_id: UUID, workflow_id: UUID) -> None:
     """Runs, steps and hook state go with it (`ON DELETE CASCADE`)."""
     await db.delete(await _owned(db, user_id, workflow_id))
+    await db.commit()
+
+
+async def archive(db: AsyncSession, user_id: UUID, workflow_id: UUID) -> None:
+    row = await _owned(db, user_id, workflow_id)
+    row.enabled = False
+    row.oauth_suspended = False
+    row.archived = True
     await db.commit()

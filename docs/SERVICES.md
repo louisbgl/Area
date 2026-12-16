@@ -127,7 +127,9 @@ same playlist.
 
 The server obtains tokens through the generic OAuth2 code flow with PKCE and stores
 provider expiry, granted scopes and the optional refresh token. Tokens and secrets
-are never returned to the client or written to logs. Encryption is a separate concern.
+are never returned to the client or written to logs. Access and refresh tokens are
+encrypted at rest with Fernet; SQLAlchemy decrypts them only when loading them for
+server use. See [SEC-CRYPTO](SECURITY.md) for evidence and key management.
 
 Before each hook-runner cycle, tokens expiring within 60 seconds are refreshed at the
 provider token endpoint. A database row lock serializes refresh-token rotation. A
