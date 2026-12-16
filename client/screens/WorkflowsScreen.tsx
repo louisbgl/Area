@@ -11,7 +11,7 @@ import { useWorkflowList } from '../workflows/useWorkflowList';
 
 export default function WorkflowsScreen() {
   const { t } = useTranslation();
-  const { workflows, error, loading, reload, toggle, remove, busy, failures } = useWorkflowList();
+  const { workflows, error, loading, reload, toggle, archive, busy, failures } = useWorkflowList();
   return (
     <Page>
       <PageHeader title={t('workflows.title')}>
@@ -20,7 +20,7 @@ export default function WorkflowsScreen() {
       </PageHeader>
       <LoadState loading={loading} error={error} onRetry={reload} />
       {workflows && !error && (
-        <WorkflowList workflows={workflows} busy={busy} failures={failures} onToggle={toggle} onDelete={(id) => void remove(id)} />
+        <WorkflowList workflows={workflows} busy={busy} failures={failures} onToggle={toggle} onArchive={(id) => void archive(id)} />
       )}
     </Page>
   );

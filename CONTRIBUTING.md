@@ -5,7 +5,7 @@ To extend the product (services, actions, reactions, workflow nodes), see [HOWTO
 
 ## Local setup
 
-1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (`openssl rand -hex 24`). Use the same password in `DATABASE_URL`.
+1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (`openssl rand -hex 24`) and `TOKEN_ENCRYPTION_KEYS` (see below). Use the same password in `DATABASE_URL`.
 2. `docker compose up --build`. The server waits for Postgres, applies the migrations, then starts. The web client is on <http://localhost:8081>, the API on <http://localhost:8080>, Swagger on `/docs`. Emails sent by the server land in Mailpit: <http://localhost:8025>.
 
 The database and Mailpit's SMTP ports are not published. To reach them from your machine (to run Alembic or the server outside Docker), create a `compose.override.yml`. Compose loads it automatically, and git ignores it:
@@ -164,3 +164,45 @@ The `Board` workflow moves the issue's card on the [project board](https://githu
 
 1. Open a pull request from `dev` to `main`, titled `chore(release): vX.Y.Z`.
 2. Once approved and merged, `main` is pushed to the school repository by the `Mirror` workflow.
+
+## OAuth token encryption
+
+`connections.access_token` and `refresh_token` are encrypted with authenticated
+[Fernet encryption](https://cryptography.io/en/latest/fernet/). Area session tokens
+remain hashed. Configure `TOKEN_ENCRYPTION_KEYS` for both the server and Alembic;
+startup and migrations refuse a missing or invalid key. From `server/`, generate a key:
+
+```sh
+uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Store it in the ignored `.env` for development or inject it from your deployment's
+secret store. Never commit it, store it in the database, or log it. Keep a separate,
+secure backup: losing all keys makes the connected accounts unusable.
+
+Stop all server instances before upgrading an existing deployment. With the key
+configured, `alembic upgrade head` encrypts existing tokens in one transaction.
+Restart only the new server after migration; old code cannot read encrypted tokens.
+This migration refuses downgrade to avoid restoring plaintext secrets. Backups made
+before this migration still contain plaintext tokens and must be protected or retired.
+
+To rotate keys:
+
+1. Generate a new key and set `TOKEN_ENCRYPTION_KEYS=new,old` on every instance
+   (substitute the actual keys). The first key encrypts new writes; all keys can read.
+2. Stop all instances and, from `server/` with the same configuration, run:
+   `uv run --env-file ../.env python -m area_server.connections.crypto`.
+   This re-encrypts all existing access and refresh tokens atomically; any invalid
+   token aborts the transaction. No tokens or keys are printed.
+3. Set `TOKEN_ENCRYPTION_KEYS=new` and restart the instances. Retain the old key
+   separately only while backups encrypted with it still need to be restored.
+
+Verify from `server/`:
+
+```sh
+uv run pytest tests/test_token_crypto.py tests/test_connections.py tests/test_migrations.py
+```
+
+Coverage includes a raw SQL snapshot before/after migration
+using fake tokens, rejection after changing one ciphertext byte, rotation of existing
+data, and DEBUG log capture during connection, refresh, listing and revocation.

@@ -102,8 +102,8 @@ Every table with an `id` uses a UUID v7. *Optional* means the column can be empt
 | `id` | uuid | Primary key |
 | `user_id` | uuid | → `users`. Unique together with `service` |
 | `service` | varchar | |
-| `access_token` | varchar | Clear text until SEC-CRYPTO |
-| `refresh_token` | varchar | Optional. Not every service gives one |
+| `access_token` | varchar | Fernet authenticated ciphertext (SEC-CRYPTO) |
+| `refresh_token` | varchar | Optional Fernet ciphertext. Not every service gives one |
 | `expires_at` | timestamptz | Optional. Empty if the token doesn't expire |
 | `scopes` | varchar | Space-separated, as OAuth sends them |
 | `account_label` | varchar | Optional. Shown as "connected as ..." |
@@ -248,5 +248,5 @@ The workflow can be edited after a run. The run keeps the definition it ran with
 | What | When |
 | --- | --- |
 | OIDC identities (Google login...) | With OIDC login (#40). `password_hash` becomes optional then. |
-| Encrypted service tokens | With SEC-CRYPTO (#50). Stored in clear until then. |
+| Encrypted service tokens | Implemented for access/refresh tokens; see [SEC-CRYPTO](SECURITY.md). |
 | Cleanup of old `seen_events` and runs | To decide. |

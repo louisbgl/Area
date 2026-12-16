@@ -1,18 +1,18 @@
 import { useTheme } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { createStyles } from './Card.styles';
 
 // shadcn's Card, split the same way: a card is a header, a content and a footer.
 
-type Children = { children: ReactNode };
+type Children = { children: ReactNode; style?: StyleProp<ViewStyle> };
 
 function useStyles() {
   return createStyles(useTheme());
 }
 
-export function Card({ children }: Children) {
-  return <View style={useStyles().card}>{children}</View>;
+export function Card({ children, style }: Children) {
+  return <View style={[useStyles().card, style]}>{children}</View>;
 }
 
 export function CardHeader({ children }: Children) {
@@ -27,8 +27,8 @@ export function CardDescription({ children }: { children: string }) {
   return <Text style={useStyles().description}>{children}</Text>;
 }
 
-export function CardContent({ children }: Children) {
-  return <View style={useStyles().content}>{children}</View>;
+export function CardContent({ children, style }: Children) {
+  return <View style={[useStyles().content, style]}>{children}</View>;
 }
 
 export function CardFooter({ children }: Children) {

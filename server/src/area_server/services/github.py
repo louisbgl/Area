@@ -1,8 +1,8 @@
 """GitHub (https://docs.github.com/rest), connected through an OAuth App.
 
-Scope: none. The token reads public data only, so the "New issue" action works on public
-repositories, and a leaked token can't write anywhere. The reasons, and what private
-repositories would need, are in docs/SERVICES.md.
+Scope: `public_repo`, so "Create issue" can write. It also lets the token write code to
+every public repository of the user: OAuth Apps have nothing narrower. Private
+repositories stay out of reach. The reasons are in docs/SERVICES.md.
 """
 
 from collections.abc import Mapping
@@ -12,13 +12,21 @@ from typing import Any
 import httpx2
 from pydantic import BaseModel, ConfigDict, Field
 
-from area_server.catalogue.nodes import ActionDefinition, Event, EventBatch, NodeContext
+from area_server.catalogue.nodes import (
+    ActionDefinition,
+    Event,
+    EventBatch,
+    NodeContext,
+    ReactionDefinition,
+)
 from area_server.catalogue.schemas import OutputKey
 from area_server.connections.oauth2 import ClientCredentials, OAuth2Config, ProviderError
 
 API_URL = "https://api.github.com"
 HEADERS = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
 PAGE_SIZE = 100
+REPO_PATTERN = r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$"
+WRITE_SCOPES = {"public_repo", "repo"}
 
 
 class GitHubError(RuntimeError):
@@ -62,7 +70,7 @@ async def revoke_grant(
 OAUTH = OAuth2Config(
     authorize_url="https://github.com/login/oauth/authorize",
     token_url="https://github.com/login/oauth/access_token",  # noqa: S106 - a URL, not a secret
-    scopes=(),
+    scopes=("public_repo",),
     revoke=revoke_grant,
     fetch_account=fetch_login,
 )
@@ -72,7 +80,7 @@ class NewIssueParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repo: str = Field(
-        pattern=r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$",
+        pattern=REPO_PATTERN,
         description="Public repository to watch, as owner/name.",
     )
 
@@ -174,6 +182,76 @@ async def _get(
         next_url=response.links.get("next", {}).get("url"),
         etag=response.headers.get("ETag"),
     )
+
+
+class CreateIssueParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    repo: str = Field(pattern=REPO_PATTERN, description="Public repository, as owner/name.")
+    title: str = Field(min_length=1, max_length=256, description="Title of the issue.")
+    body: str | None = Field(default=None, description="Optional description, in Markdown.")
+    labels: str | None = Field(
+        default=None,
+        description="Optional label names, comma-separated. Only the repository's "
+        "collaborators can label: GitHub drops them for anyone else.",
+    )
+
+
+class CreateIssue(ReactionDefinition[CreateIssueParams]):
+    id = "github.create_issue"
+    name = "Create issue"
+    description = "Open an issue in a public repository."
+    params_model = CreateIssueParams
+
+    def __init__(
+        self, base_url: str = API_URL, transport: httpx2.AsyncBaseTransport | None = None
+    ) -> None:
+        """`transport` lets tests fake GitHub."""
+        self.base_url = base_url
+        self.transport = transport
+        self.outputs = [
+            OutputKey(key="number", type="number", description="Number of the new issue"),
+            OutputKey(key="url", type="string", description="Link to the new issue"),
+        ]
+
+    async def execute(self, params: CreateIssueParams, context: NodeContext) -> dict[str, Any]:
+        if context.access_token is None:
+            raise GitHubError("GitHub is not connected")
+        body: dict[str, Any] = {"title": params.title}
+        if params.body:
+            body["body"] = params.body
+        labels = [name.strip() for name in (params.labels or "").split(",") if name.strip()]
+        if labels:
+            body["labels"] = labels
+        headers = HEADERS | {"Authorization": f"Bearer {context.access_token}"}
+        async with httpx2.AsyncClient(
+            base_url=self.base_url, transport=self.transport, timeout=10, headers=headers
+        ) as client:
+            try:
+                response = await client.post(f"/repos/{params.repo}/issues", json=body)
+            except httpx2.HTTPError as exc:
+                raise GitHubError(f"GitHub unreachable: {type(exc).__name__}") from None
+        if response.is_error:
+            if _lacks_write_scope(response):
+                raise GitHubError(
+                    "The GitHub connection can't create issues: it was made before this "
+                    "reaction existed. Disconnect GitHub, then connect it again."
+                )
+            raise GitHubError(f"GitHub refused to create the issue: {_reason(response)}")
+        issue = _json(response)
+        try:
+            return {"number": issue["number"], "url": issue["html_url"]}
+        except KeyError, TypeError:
+            raise GitHubError("GitHub sent an unexpected response") from None
+
+
+def _lacks_write_scope(response: httpx2.Response) -> bool:
+    """GitHub lists the token's scopes in `X-OAuth-Scopes` on every response. A token
+    without a write scope gets a bare 404 when creating an issue, like a missing repo."""
+    granted = response.headers.get("X-OAuth-Scopes")
+    if granted is None:
+        return False
+    return not WRITE_SCOPES & {scope.strip() for scope in granted.split(",")}
 
 
 def _json(response: httpx2.Response) -> Any:

@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
+from area_server.connections.crypto import EncryptedToken
 from area_server.db import Base, CreatedAt, UpdatedAt, UserFk, UuidPk
 
 
@@ -24,8 +25,8 @@ class Connection(Base):
     id: Mapped[UuidPk]
     user_id: Mapped[UserFk]
     service: Mapped[str]
-    access_token: Mapped[str]
-    refresh_token: Mapped[str | None]
+    access_token: Mapped[str] = mapped_column(EncryptedToken())
+    refresh_token: Mapped[str | None] = mapped_column(EncryptedToken())
     expires_at: Mapped[datetime | None]
     broken: Mapped[bool] = mapped_column(server_default=false())
     scopes: Mapped[str]

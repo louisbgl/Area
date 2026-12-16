@@ -6,7 +6,7 @@ How to add one: [HOWTOCONTRIBUTE.md](../HOWTOCONTRIBUTE.md). The live list of ac
 | Service | Connection | Access asked | Actions | Reactions |
 | --- | --- | --- | --- | --- |
 | ntfy | None | None | `ntfy.message_received` | `ntfy.send` |
-| GitHub | OAuth App | No scope: public data, read-only | `github.new_issue` | |
+| GitHub | OAuth App | `public_repo`: write to public repositories | `github.new_issue` | `github.create_issue` |
 | YouTube | Google OAuth client | `youtube`: the whole account | `youtube.new_liked_video` | `youtube.add_to_playlist` |
 
 ## ntfy
@@ -35,17 +35,20 @@ Polls `GET <NTFY_URL>/<topic>/json?poll=1&since=<last id>`, which reads ntfy's c
 
 ### Access
 
-We register an **OAuth App** and ask for **no scope**. The token reads public data only.
+We register an **OAuth App** and ask for **`public_repo`**. "Create issue" needs to write, and reading needs nothing.
 
 | Option | What the token can do | Why not |
 | --- | --- | --- |
-| **OAuth App, no scope** (chosen) | Read public repositories. | Private repositories are out of reach. |
-| OAuth App, `repo` | Read **and write** every private repository of the user. OAuth Apps have no read-only scope for private repositories. | Far too broad for reading issues: a leaked token can push code. |
-| GitHub App, "Issues: read" | Read issues of the repositories where the user installed the app, private ones included. | The user must also install the app on each repository, a step our flow doesn't have. Its tokens expire after 8 hours unless we opt out, and refreshing them is #47. |
+| OAuth App, no scope | Read public repositories. | Can't create issues. It was our choice until `github.create_issue`. |
+| **OAuth App, `public_repo`** (chosen) | Read **and write** every public repository of the user: issues, but also code. | |
+| OAuth App, `repo` | The same, on private repositories too. OAuth Apps have no scope for "issues only". | Far too broad: a leaked token can push to private code. |
+| GitHub App, "Issues: read and write" | Issues only, on the repositories where the user installed the app, private ones included. | The user must also install the app on each repository, a step our flow doesn't have. Its tokens expire after 8 hours unless we opt out, and refreshing them is #47. |
 
-**Bad:** an action on a private repository fails with `404 Not Found` while polling. The GitHub App is the way there, when we need it.
+**Bad:** a leaked token can push code to every public repository of the user, not only open issues. We accept it, as we accepted the whole account for YouTube: tokens never leave the server (they aren't returned to clients or logged). The GitHub App is the fix, when we need it.
 
-**Bad:** a future reaction that writes (comment, create an issue) needs a new scope. Users connected before must connect again to grant it.
+**Bad:** an action or reaction on a private repository fails with `404 Not Found`.
+
+**Bad:** connections made before `github.create_issue` have no scope. "New issue" still works with them, but "Create issue" fails and tells the user to connect GitHub again.
 
 Disconnecting deletes the whole grant (`DELETE /applications/{client_id}/grant`), not only the token: the app leaves the user's "Authorized OAuth Apps", and the next connection shows the consent screen again.
 
@@ -62,6 +65,18 @@ Polls `GET /repos/{owner}/{repo}/issues`, newest first.
 | The ETag of the first page is sent back (`If-None-Match`). | A `304 Not Modified` doesn't count in the rate limit (5000 calls per hour per user). | Every poll of every workflow uses the user's quota. |
 | The event id is the issue's global `id`. | It never changes, even if the issue moves. | |
 | `body` is an empty string when the issue has none. `labels` are the names, comma-separated. | Key paths only take scalars, and refuse null. | A workflow using `{{ trigger.body }}` fails on every issue without a description. |
+
+### Create issue (`github.create_issue`)
+
+`POST /repos/{owner}/{repo}/issues` opens an issue. Anyone can open one on a public repository, not only its owner.
+
+| Rule | Why | Otherwise |
+| --- | --- | --- |
+| `labels` is a comma-separated string. Empty names are dropped. | The builder has no list field, and `github.new_issue` outputs labels the same way, so `{{ trigger.labels }}` can be passed on. | |
+| An empty `body` or `labels` is left out of the request. | A key path that resolves to an empty string shouldn't send an empty field. | |
+| A refusal from a token without `public_repo` or `repo` says to connect again. | GitHub answers `404 Not Found`, as for a missing repository. Its `X-OAuth-Scopes` header tells the two apart. | Users with an old connection see "Not Found" on a repository that exists. |
+
+**Bad:** GitHub silently drops labels when the user isn't a collaborator of the repository. The issue is still created.
 
 ## YouTube
 
@@ -127,7 +142,9 @@ same playlist.
 
 The server obtains tokens through the generic OAuth2 code flow with PKCE and stores
 provider expiry, granted scopes and the optional refresh token. Tokens and secrets
-are never returned to the client or written to logs. Encryption is a separate concern.
+are never returned to the client or written to logs. Access and refresh tokens are
+encrypted at rest with Fernet; SQLAlchemy decrypts them only when loading them for
+server use. See [SEC-CRYPTO](SECURITY.md) for evidence and key management.
 
 Before each hook-runner cycle, tokens expiring within 60 seconds are refreshed at the
 provider token endpoint. A database row lock serializes refresh-token rotation. A

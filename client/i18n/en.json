@@ -195,7 +195,8 @@
         "send": "Send notification"
       },
       "github": {
-        "new_issue": "New issue"
+        "new_issue": "New issue",
+        "create_issue": "Create issue"
       },
       "youtube": {
         "new_liked_video": "New liked video",
@@ -209,7 +210,9 @@
       "priority": "Priority",
       "repo": "Repository",
       "playlist_id": "Playlist ID",
-      "video_id": "Video ID"
+      "video_id": "Video ID",
+      "body": "Description",
+      "labels": "Labels"
     },
     "outputs": {
       "message": "Message",
@@ -263,7 +266,11 @@
     "deleting": "Deleting…",
     "deleteWarning": "Delete “{{name}}”? Its run history will be deleted too.",
     "cancel": "Cancel",
-    "confirmDelete": "Delete for good"
+    "confirmDelete": "Delete for good",
+    "archive": "Archive",
+    "archiving": "Archiving…",
+    "archiveWarning": "Archive “{{name}}”? The workflow will be disabled and its history preserved.",
+    "confirmArchive": "Confirm archive"
   },
   "runs": {
     "title": "Runs",

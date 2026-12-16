@@ -1,4 +1,5 @@
-"""The GitHub service: its OAuth2 hooks and the "New issue" action, against a fake GitHub."""
+"""The GitHub service: its OAuth2 hooks, the "New issue" action and the "Create issue"
+reaction, against a fake GitHub."""
 
 import asyncio
 import base64
@@ -16,7 +17,7 @@ from area_server.catalogue.schemas import About
 from area_server.connections.oauth2 import ClientCredentials, ProviderError, authorize_url
 from area_server.main import app
 from area_server.services import github
-from area_server.services.github import GitHubError, NewIssue
+from area_server.services.github import CreateIssue, GitHubError, NewIssue
 
 API = "https://github.example"
 ISSUES = "/repos/team/area/issues"
@@ -274,23 +275,24 @@ def test_refused_revocation_is_a_provider_error() -> None:
         call(handler, lambda http: github.revoke_grant(http, ClientCredentials("a", "b"), TOKEN))
 
 
-def test_github_is_registered_as_an_oauth2_service_with_no_scope() -> None:
+def test_github_is_registered_as_an_oauth2_service_with_public_repo() -> None:
     registry = create_registry()
 
     service = registry.services["github"]
     assert service.auth == "oauth2"
     assert service.oauth is github.OAUTH
-    assert github.OAUTH.scopes == ()
+    assert github.OAUTH.scopes == ("public_repo",)
     assert isinstance(registry.actions["github.new_issue"], NewIssue)
+    assert isinstance(registry.reactions["github.create_issue"], CreateIssue)
 
 
-def test_authorize_url_asks_for_no_scope() -> None:
+def test_authorize_url_asks_for_public_repo_only() -> None:
     url = authorize_url(
         github.OAUTH, ClientCredentials("app-id", "app-secret"), "https://cb", "s", "c"
     )
 
     assert url.startswith("https://github.com/login/oauth/authorize?")
-    assert "scope" not in httpx2.URL(url).params
+    assert httpx2.URL(url).params["scope"] == "public_repo"
 
 
 def test_action_appears_in_about() -> None:
@@ -301,7 +303,10 @@ def test_action_appears_in_about() -> None:
     about = About.model_validate(response.json())
     service = next(service for service in about.services if service.id == "github")
     assert service.auth == "oauth2"
-    assert service.reactions == []
+    (reaction,) = service.reactions
+    assert reaction == registry.reactions["github.create_issue"].to_catalogue()
+    assert reaction.params["required"] == ["repo", "title"]
+    assert [output.key for output in reaction.outputs] == ["number", "url"]
     (action,) = service.actions
     assert action == registry.actions["github.new_issue"].to_catalogue()
     assert action.params["required"] == ["repo"]
@@ -313,3 +318,83 @@ def test_action_appears_in_about() -> None:
         "author",
         "labels",
     ]
+
+
+def create(handler: Any, params: dict[str, Any], token: str | None = TOKEN) -> dict[str, Any]:
+    node = CreateIssue(API, httpx2.MockTransport(handler))
+    return asyncio.run(node.execute(node.validate_params(params), NodeContext(access_token=token)))
+
+
+def test_creating_posts_the_issue_with_its_labels() -> None:
+    requests: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(201, json=issue(42))
+
+    params = {"repo": "team/area", "title": "Bug", "body": "From ntfy", "labels": "bug, , phone "}
+    output = create(handler, params)
+
+    assert output == {"number": 42, "url": "https://github.com/team/area/issues/42"}
+    assert set(output) == {o.key for o in CreateIssue().outputs}
+    (request,) = requests
+    assert request.method == "POST"
+    assert request.url.path == ISSUES
+    assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+    assert json.loads(request.content) == {
+        "title": "Bug",
+        "body": "From ntfy",
+        "labels": ["bug", "phone"],
+    }
+
+
+def test_creating_leaves_out_empty_body_and_labels() -> None:
+    requests: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(201, json=issue(1))
+
+    create(handler, {"repo": "team/area", "title": "Bug", "body": "", "labels": " , "})
+
+    assert json.loads(requests[0].content) == {"title": "Bug"}
+
+
+def test_connection_without_write_scope_is_told_to_reconnect() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        headers = {"X-OAuth-Scopes": ""}
+        return httpx2.Response(404, json={"message": "Not Found"}, headers=headers)
+
+    with pytest.raises(GitHubError, match="connect it again"):
+        create(handler, {"repo": "team/area", "title": "Bug"})
+
+
+def test_refused_create_names_the_reason() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        headers = {"X-OAuth-Scopes": "public_repo"}
+        return httpx2.Response(410, json={"message": "Issues are disabled"}, headers=headers)
+
+    with pytest.raises(GitHubError, match="410 Issues are disabled"):
+        create(handler, {"repo": "team/area", "title": "Bug"})
+
+
+def test_creating_without_a_token_is_refused() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise AssertionError("no request expected")
+
+    with pytest.raises(GitHubError, match="not connected"):
+        create(handler, {"repo": "team/area", "title": "Bug"}, token=None)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"repo": "team/area", "title": ""},
+        {"repo": "team/area/../x", "title": "Bug"},
+        {"repo": "team/area"},
+        {"repo": "team/area", "title": "Bug", "assignees": "me"},
+    ],
+)
+def test_invalid_create_params(params: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        CreateIssue().validate_params(params)

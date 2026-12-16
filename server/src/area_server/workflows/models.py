@@ -14,6 +14,7 @@ class Workflow(Base):
 
     id: Mapped[UuidPk]
     user_id: Mapped[UserFk]
+    archived: Mapped[bool] = mapped_column(server_default=false())
     enabled: Mapped[bool]
     oauth_suspended: Mapped[bool] = mapped_column(server_default=false())
     trigger_type: Mapped[str]

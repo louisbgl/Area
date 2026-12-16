@@ -69,6 +69,7 @@ def create_registry() -> NodeRegistry:
         ServiceDefinition("github", "GitHub", "Issues of public repositories", github.OAUTH)
     )
     registry.register_node(github.NewIssue())
+    registry.register_node(github.CreateIssue())
     registry.register_service(
         ServiceDefinition("ntfy", "ntfy", "Push notifications to phones and computers")
     )
