@@ -195,7 +195,8 @@
         "send": "Envoyer une notification"
       },
       "github": {
-        "new_issue": "Nouvelle issue"
+        "new_issue": "Nouvelle issue",
+        "create_issue": "Créer une issue"
       },
       "youtube": {
         "new_liked_video": "Nouvelle vidéo aimée",
@@ -209,7 +210,9 @@
       "priority": "Priorité",
       "repo": "Dépôt",
       "playlist_id": "ID de la playlist",
-      "video_id": "ID de la vidéo"
+      "video_id": "ID de la vidéo",
+      "body": "Description",
+      "labels": "Labels"
     },
     "outputs": {
       "message": "Message",
